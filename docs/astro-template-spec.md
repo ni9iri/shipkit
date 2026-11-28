@@ -2,11 +2,13 @@
 
 Status: draft, 2026-11-16. Nothing is built. Source: a read-only comparison of four shipped Astro sites (two client sites, two brand sites) on `origin/main`. Terms follow `GLOSSARY.md`.
 
-Site labels: **CS** cycle-station, **LS** la-serre, **SC** Scrutoire, **OM** Othermind.
+Site labels: **Site A** to **Site D** are the four source sites (two client sites, two brand sites). The mapping to repositories is kept privately by the Operator.
 
 ## Decision needed first
 
-The four sites split two and two: LS and SC deploy as Cloudflare Workers static assets; CS and OM deploy to Cloudflare Pages. The Template needs one target. This draft assumes **Workers static assets**, following SC, which has the only CI-gated deploy and a preview/production environment split.
+The four sites split two and two: Site B and Site C deploy as Cloudflare Workers static assets; Site A and Site D deploy to Cloudflare Pages. The Template needs one target. This draft assumes **Workers static assets**, following Site C, which has the only CI-gated deploy and a preview/production environment split.
+
+**Decided at triage (2026-11-20):** Workers static assets. See #2.
 
 All four are `output: static` on Astro 7.3.8 with Tailwind 4, so version drift does not block extraction.
 
@@ -14,29 +16,29 @@ All four are `output: static` on Astro 7.3.8 with Tailwind 4, so version drift d
 
 ### 1. Design kit
 
-- **Keep**: SC's token and type-style structure in one `global.css` `@theme`, with its header comment mapping tokens to utilities; SC `Section.astro`; OM `Link.astro` and `Button.astro`; LS `ResponsiveImage.astro` with `image-layout.ts` (the only one that derives `sizes` from layout); CS's alt-required guard; Fontsource with preload (SC) by default and OM's subset recipe for Vietnamese; LS's `:lang()` line-height rules.
+- **Keep**: Site C's token and type-style structure in one `global.css` `@theme`, with its header comment mapping tokens to utilities; Site C `Section.astro`; Site D `Link.astro` and `Button.astro`; Site B `ResponsiveImage.astro` with `image-layout.ts` (the only one that derives `sizes` from layout); Site A's alt-required guard; Fontsource with preload (Site C) by default and Site D's subset recipe for Vietnamese; Site B's `:lang()` line-height rules.
 - **Diverged today**: four button systems, three image pipelines, four font-loading methods.
 - **Missing everywhere**: spacing tokens, a documented token contract a new brand fills in, working dark mode, form-control styles, an icon strategy, RTL.
 
 ### 2. Architecture
 
-- **Keep**: OM's i18n routing (`astro.config.ts` i18n block, `src/i18n/`, `pages/[locale]/` sharing `src/views/`, `LanguageSwitch.astro`), the only one where adding a language is two edits; OM's head, `JsonLd.astro` (escapes `<`), `seo.ts`, sitemap config and robots endpoint; SC's env-driven analytics token and build-SHA meta; LS's per-locale 404 build hook; OM's single contact config with its check; CS's contact-channel module with LS's prefilled WhatsApp message; SC's content collection as the example; LS's i18n key-parity check.
+- **Keep**: Site D's i18n routing (`astro.config.ts` i18n block, `src/i18n/`, `pages/[locale]/` sharing `src/views/`, `LanguageSwitch.astro`), the only one where adding a language is two edits; Site D's head, `JsonLd.astro` (escapes `<`), `seo.ts`, sitemap config and robots endpoint; Site C's env-driven analytics token and build-SHA meta; Site B's per-locale 404 build hook; Site D's single contact config with its check; Site A's contact-channel module with Site B's prefilled WhatsApp message; Site C's content collection as the example; Site B's i18n key-parity check.
 - **Diverged today**: SEO plumbing, sitemap, robots, llms.txt and the locale path helper were each written three or four ways.
 - **Missing everywhere**: a working form path (spam protection, failure handling, destination), a consent and analytics policy, CSP, env schema validation.
 
 ### 3. Deployment
 
-- **Keep**: SC `wrangler.jsonc` shape (top level without routes for previews, `env.production` for domains); SC's deploy workflow gated on CI success; OM's header set (nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy, HSTS) with immutable caching for `/_astro/*`; CS's deploy runbook as the skeleton; a domain and hosting ownership statement as the first ADR.
+- **Keep**: Site C `wrangler.jsonc` shape (top level without routes for previews, `env.production` for domains); Site C's deploy workflow gated on CI success; Site D's header set (nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy, HSTS) with immutable caching for `/_astro/*`; Site A's deploy runbook as the skeleton; a domain and hosting ownership statement as the first ADR.
 - **Missing everywhere**: automatic PR preview deploys, a staging environment, a rollback note, one www policy, one pinned wrangler version.
 
 ### 4. Quality
 
-- **Keep**: SC's HTTP test harness against `astro preview` with its seo, sitemap, links, fonts and not-found tests; LS's axe a11y and crawl-hygiene specs; LS's Biome config and pre-commit hook; the Playwright smoke with a console-error collector (it exists three times).
+- **Keep**: Site C's HTTP test harness against `astro preview` with its seo, sitemap, links, fonts and not-found tests; Site B's axe a11y and crawl-hygiene specs; Site B's Biome config and pre-commit hook; the Playwright smoke with a console-error collector (it exists three times).
 - **Missing everywhere**: one `verify` script that runs everything CI runs, a security-header test, a performance budget, dependency update automation.
 
 ### 5. Agent workflow
 
-- **Keep**: the `docs/agents/` set (issue tracker, triage labels, domain docs), already byte-identical in three repos; `AGENTS.md` with `CLAUDE.md` as an include; a glossary in the `GLOSSARY.md` format; SC's README structure for a cold-start agent.
+- **Keep**: the `docs/agents/` set (issue tracker, triage labels, domain docs), already byte-identical in three repos; `AGENTS.md` with `CLAUDE.md` as an include; a glossary in the `GLOSSARY.md` format; Site C's README structure for a cold-start agent.
 - **Missing everywhere**: a documented way for an agent to prove a change works, and an ADR recording the hosting choice.
 
 ## File tree
