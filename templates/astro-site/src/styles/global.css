@@ -1,0 +1,27 @@
+/*
+ * Per-language line height. Scripts with stacked diacritics, tall glyphs or dense
+ * characters need more leading than Latin text. `:lang()` also matches the
+ * language switch's links, each marked with its own language.
+ */
+:root {
+  line-height: 1.5;
+}
+:lang(zh),
+:lang(ja) {
+  line-height: 1.75;
+}
+:lang(ko) {
+  line-height: 1.7;
+  word-break: keep-all;
+}
+:lang(vi) {
+  line-height: 1.6;
+}
+:lang(ar),
+:lang(fa),
+:lang(ur) {
+  line-height: 1.8;
+}
+:lang(ru) {
+  line-height: 1.55;
+}

@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../components/BaseLayout.astro';
+import { useTranslations } from '../i18n/index.ts';
+import type { Locale } from '../lib/site.ts';
+import site from '../site.config.ts';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const { brand, analytics } = site;
+const home = site.url;
+---
+
+<BaseLayout locale={locale} title={brand.name}>
+  <main>
+    <h1>{brand.name}</h1>
+    <p>{t.home.intro}</p>
+  </main>
+  <footer>
+    <p><a href={home.href}>{home.host}</a></p>
+  </footer>
+  {
+    analytics.provider === 'cloudflare' && (
+      <script
+        is:inline
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: analytics.token })}
+      />
+    )
+  }
+</BaseLayout>

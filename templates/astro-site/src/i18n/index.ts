@@ -1,0 +1,21 @@
+import type { Locale } from '../lib/site.ts';
+import site from '../site.config.ts';
+import type { Dictionary } from './types.ts';
+
+export type { Dictionary } from './types.ts';
+
+const dictionaries = import.meta.glob<Dictionary>('./dictionaries/*.ts', { eager: true, import: 'default' });
+
+/** The dictionary for a locale from the parameter file. A missing file is a build error. */
+export function useTranslations(locale: Locale): Dictionary {
+  const dictionary = dictionaries[`./dictionaries/${locale.code}.ts`];
+  if (dictionary === undefined) {
+    throw new Error(`No dictionary for locale "${locale.code}": add src/i18n/dictionaries/${locale.code}.ts`);
+  }
+  return dictionary;
+}
+
+/** `getStaticPaths` for `src/pages/[locale]/`: one page per prefixed locale. */
+export function localizedStaticPaths() {
+  return site.prefixedLocales.map((locale) => ({ params: { locale: locale.code }, props: { locale } }));
+}

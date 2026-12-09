@@ -1,0 +1,30 @@
+---
+import '../styles/global.css';
+import { useTranslations } from '../i18n/index.ts';
+import type { Locale } from '../lib/site.ts';
+import LanguageSwitch from './LanguageSwitch.astro';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  noindex?: boolean;
+}
+
+const { locale, title, noindex = false } = Astro.props;
+const t = useTranslations(locale);
+---
+
+<!doctype html>
+<html lang={locale.lang} dir={locale.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <LanguageSwitch locale={locale} label={t.languageSwitch.label} />
+    <slot />
+  </body>
+</html>

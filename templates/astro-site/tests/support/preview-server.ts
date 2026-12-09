@@ -4,7 +4,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const astroBin = fileURLToPath(new URL('../../node_modules/astro/bin/astro.mjs', import.meta.url));
+const wranglerBin = fileURLToPath(new URL('../../node_modules/wrangler/bin/wrangler.js', import.meta.url));
 
 const READY_TIMEOUT_MS = 30_000;
 const POLL_INTERVAL_MS = 150;
@@ -53,13 +53,13 @@ async function waitUntilReady(baseUrl: string, child: ChildProcess, output: () =
 }
 
 /**
- * Starts `astro preview` on the existing build in dist/ and resolves once the home page answers 200.
- *
- * `--ignore-lock` keeps the server in the foreground. Without it Astro detects an AI-agent
- * environment and daemonizes the preview, which would outlive the suite.
+ * Serves the existing build in dist/ with `wrangler dev`, the Workers static-assets runtime that
+ * production uses, and resolves once the home page answers. It applies `wrangler.jsonc` as
+ * deployed: trailing-slash handling, `_headers`, and the nearest 404.html for unknown paths,
+ * which gives each locale its own 404 page. It runs locally and needs no Cloudflare credentials.
  */
 export async function startPreviewServer(): Promise<PreviewServer> {
-  if (!existsSync(new URL('../../dist/index.html', import.meta.url))) {
+  if (!existsSync(new URL('../../dist/404.html', import.meta.url))) {
     throw new Error('No build found in dist/. Run `npm run build` first.');
   }
 
@@ -69,9 +69,14 @@ export async function startPreviewServer(): Promise<PreviewServer> {
   let log = '';
   const child = spawn(
     process.execPath,
-    [astroBin, 'preview', '--host', '127.0.0.1', '--port', String(port), '--ignore-lock'],
-    // Own process group, so stop() takes down anything astro starts.
-    { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], detached: true },
+    [wranglerBin, 'dev', '--ip', '127.0.0.1', '--port', String(port), '--show-interactive-dev-session=false'],
+    // Own process group, so stop() takes down workerd too.
+    {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: true,
+      env: { ...process.env, CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '', WRANGLER_SEND_METRICS: 'false' },
+    },
   );
   const collect = (chunk: Buffer) => {
     log = (log + chunk.toString()).slice(-4_000);

@@ -1,0 +1,12 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { localizedStaticPaths } from '../../i18n/index.ts';
+import NotFound from '../../views/NotFound.astro';
+
+export const getStaticPaths = localizedStaticPaths;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { locale } = Astro.props;
+---
+
+<NotFound locale={locale} />

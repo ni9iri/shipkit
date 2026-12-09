@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import site from '../src/site.config.ts';
 import { fetchHtml } from './support/http.ts';
-import { UNKNOWN_PATH } from './support/pages.ts';
+import { localeHome, UNKNOWN_PATH } from './support/pages.ts';
 
 describe('unknown URLs', () => {
   for (const path of [UNKNOWN_PATH, '/nope', '/a/b/c/']) {
@@ -8,7 +9,7 @@ describe('unknown URLs', () => {
       const { response, $ } = await fetchHtml(path);
       expect(response.status).toBe(404);
       expect($('h1').text().trim()).not.toBe('');
-      expect($('main a[href="/"]').length).toBe(1);
+      expect($(`main a[href="${localeHome(site.defaultLocale)}"]`).length).toBe(1);
     });
   }
 
