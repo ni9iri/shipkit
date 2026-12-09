@@ -2,6 +2,7 @@ import type { Dictionary } from '../types.ts';
 
 export default {
   home: {
+    description: 'A static Astro site started from the ShipKit Astro site Template.',
     intro: 'This Project was started from the ShipKit Astro site Template.',
   },
   notFound: {

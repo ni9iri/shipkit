@@ -4,6 +4,7 @@
  */
 export interface Dictionary {
   readonly home: {
+    readonly description: string;
     readonly intro: string;
   };
   readonly notFound: {
