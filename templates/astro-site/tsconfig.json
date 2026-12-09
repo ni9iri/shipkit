@@ -1,16 +1,8 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "include": [
-    ".astro/types.d.ts",
-    "**/*"
-  ],
-  "exclude": [
-    "dist",
-    "tests/fixtures"
-  ],
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist", "tests/fixtures"],
   "compilerOptions": {
-    "types": [
-      "node"
-    ]
+    "types": ["node"]
   }
 }

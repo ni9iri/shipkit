@@ -24,10 +24,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
-      - name: Typecheck, and check wrangler.jsonc matches src/site.config.ts
-        run: npm run check
-      - run: npm run build
-      - name: Test (headers, parameter file, second Project)
-        run: npm test
-      - name: Wrangler dry-run, preview and production
-        run: npm run deploy:dry-run
+      - name: Install the Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Verify (the same script as local; see the verify script in package.json)
+        run: npm run verify

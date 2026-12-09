@@ -1,6 +1,4 @@
-export type Analytics =
-  | { readonly provider: 'off' }
-  | { readonly provider: 'cloudflare'; readonly token: string };
+export type Analytics = { readonly provider: 'off' } | { readonly provider: 'cloudflare'; readonly token: string };
 
 export interface SiteParams {
   readonly brand: { readonly name: string };
@@ -23,10 +21,14 @@ export function defineSite(params: SiteParams): Site {
     throw new Error('site.config: brand.name is empty');
   }
   if (!HOSTNAME.test(params.domain) || params.domain.startsWith('www.')) {
-    throw new Error(`site.config: domain "${params.domain}" must be a bare lowercase apex hostname, such as example.com`);
+    throw new Error(
+      `site.config: domain "${params.domain}" must be a bare lowercase apex hostname, such as example.com`,
+    );
   }
   if (!WORKER_NAME.test(params.worker)) {
-    throw new Error(`site.config: worker "${params.worker}" must be lowercase letters, digits and inner hyphens, at most ${63 - PREVIEW_SUFFIX.length} characters`);
+    throw new Error(
+      `site.config: worker "${params.worker}" must be lowercase letters, digits and inner hyphens, at most ${63 - PREVIEW_SUFFIX.length} characters`,
+    );
   }
   if (params.analytics.provider === 'cloudflare' && !/^[0-9a-f]{32}$/.test(params.analytics.token)) {
     throw new Error('site.config: analytics.token must be the 32-character Cloudflare Web Analytics token');

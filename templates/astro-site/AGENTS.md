@@ -15,20 +15,26 @@ This is a static Astro site, deployed as Cloudflare Workers static assets. It wa
 | `npm run dev` | Local dev server. |
 | `npm run build` | Regenerates `wrangler.jsonc`, then builds the site into `dist/`. |
 | `npm run check` | Checks `wrangler.jsonc` is current, then runs `astro check` (types). |
-| `npm test` | Vitest. Needs a build first: the header test reads `dist/_headers`. |
+| `npm run lint` | Biome lint and format check. `npm run format` applies the fixes. |
+| `npm test` | Vitest: unit tests, and HTTP tests against `astro preview` serving `dist/`. Needs a build first. |
+| `npm run test:e2e` | Playwright on `dist/`: smoke with a console-error collector, axe, rendered links. Needs a build first. |
 | `npm run deploy:dry-run` | `wrangler deploy --dry-run` for the preview Worker and for `--env production`. Needs no credentials. |
+| `npm run verify` | All of the above in CI order: check, lint, build, test, test:e2e, deploy:dry-run. |
+
+The first time on a machine, install the browser: `npx playwright install chromium`.
+
+`npm ci` installs a Husky pre-commit hook that runs Biome on the staged files. Its pre-push hook hands over to a global `core.hooksPath` pre-push hook when one is set.
 
 ## Proving a change works
 
-Run what CI runs, in this order, and paste the output into the PR:
+CI installs the browser and runs `npm run verify`, with no other checks. Run it yourself and paste the output into the PR:
 
 ```sh
 npm ci
-npm run check
-npm run build
-npm test
-npm run deploy:dry-run
+npm run verify
 ```
+
+HTTP tests live in `tests/`, one file per concern, and use `tests/support/http.ts` against the preview server that `tests/support/global-setup.ts` starts. Browser checks live in `e2e/`. Both read the list of pages from `dist/` through `tests/support/pages.ts`, so a new page is covered without editing a test.
 
 A change to `public/_headers` must keep `tests/headers.test.ts` passing. A change to the parameter file's shape must keep `tests/second-project.test.ts` passing: it copies the site, swaps only `src/site.config.ts` for `tests/fixtures/second-project.site.config.ts`, and builds and dry-runs the copy.
 
