@@ -1,10 +1,11 @@
 import { defineSite } from './lib/site.ts';
 
 export default defineSite({
-  brand: { name: 'Example Studio' },
+  brand: { name: 'Example Studio', shareImage: '/share.png' },
   domain: 'example.com',
   worker: 'example-studio',
-  analytics: { provider: 'off' },
+  robots: 'default',
+  business: { type: 'Organization' },
   languages: {
     defaultLocale: 'en',
     prefixDefaultLocale: false,
