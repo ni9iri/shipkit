@@ -5,13 +5,15 @@ A static Astro site served as Cloudflare Workers static assets.
 ## Start here
 
 1. `npm ci`
-2. Set the brand name, domain, Worker name, analytics and languages in `src/site.config.ts`.
+2. Set the brand name, share image, domain, Worker name, robots policy, business facts and languages in `src/site.config.ts`, and replace `public/share.png`. Copy `.env.example` if you want to test `PUBLIC_CF_ANALYTICS_TOKEN` locally.
 3. `npm run build`. This regenerates `wrangler.jsonc` from that file and writes the site to `dist/`.
 4. Commit `src/site.config.ts` and the regenerated `wrangler.jsonc` together.
 
 ## Where things are
 
 - `src/site.config.ts`: the parameter file. `src/lib/site.ts` defines and validates its shape.
+- `src/seo.ts`: structured-data builder, `robots.txt` and `llms.txt` renderers, page registry, and `AI_TRAINING_CRAWLERS`.
+- `src/lib/env.ts`: `PUBLIC_CF_ANALYTICS_TOKEN` validation.
 - `src/pages/`: one file per route. `src/pages/[locale]/` builds the same routes for every prefixed locale; both render the views in `src/views/`.
 - `src/i18n/`: the `Dictionary` type and one dictionary per locale in `src/i18n/dictionaries/<code>.ts`.
 - `public/_headers`: security headers and caching rules, served by Cloudflare.

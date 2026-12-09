@@ -8,7 +8,13 @@ import { changedFiles, copyTemplate, run, template } from './support/project-cop
 // file's locale list, and one dictionary file. The new locale is right-to-left.
 const ENTRY = "{ code: 'ar', lang: 'ar', ogLocale: 'ar_SA', dir: 'rtl', name: 'العربية' }";
 const DICTIONARY = 'src/i18n/dictionaries/ar.ts';
-const LOCALE_TESTS = ['tests/locales.test.ts', 'tests/not-found.test.ts', 'tests/links.test.ts'];
+const LOCALE_TESTS = [
+  'tests/locales.test.ts',
+  'tests/not-found.test.ts',
+  'tests/links.test.ts',
+  'tests/seo.test.ts',
+  'tests/sitemap.test.ts',
+];
 
 function addLocaleEntry(config: string): string {
   const added = config.replace(/(locales: \[[\s\S]*?\})(,?\s*\])/, `$1, ${ENTRY}$2`);
@@ -54,7 +60,14 @@ describe('a second locale, added through one config entry and one dictionary fil
       run(project, 'npm', ['run', 'build']);
       expect(readFileSync(join(project, 'dist/en/index.html'), 'utf8')).toContain('<html lang="en" dir="ltr">');
       expect(readFileSync(join(project, 'dist/index.html'), 'utf8')).toContain('url=/en/');
-      run(project, 'npx', ['vitest', 'run', 'tests/locales.test.ts', 'tests/not-found.test.ts']);
+      run(project, 'npx', [
+        'vitest',
+        'run',
+        'tests/locales.test.ts',
+        'tests/not-found.test.ts',
+        'tests/seo.test.ts',
+        'tests/sitemap.test.ts',
+      ]);
     } finally {
       writeFileSync(configPath, config);
     }

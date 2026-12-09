@@ -4,7 +4,19 @@ This is a static Astro site, deployed as Cloudflare Workers static assets. It wa
 
 ## The parameter file
 
-`src/site.config.ts` holds everything that differs between Projects: the brand name, the domain, the Worker name, the analytics setting and the languages. Change those values there and nowhere else. `defineSite` in `src/lib/site.ts` rejects malformed values when the config loads.
+`src/site.config.ts` holds everything that differs between Projects: the brand name and share image (`brand.shareImage`, a site-root path to a 1200×630 PNG such as `public/share.png`), the domain, the Worker name, the `robots` policy, the `business` structured-data facts, and the languages. Change those values there and nowhere else. `defineSite` in `src/lib/site.ts` rejects malformed values when the config loads.
+
+## Environment and analytics
+
+`PUBLIC_CF_ANALYTICS_TOKEN` (documented in `.env.example`) is optional. When unset or empty, no analytics beacon is emitted. When set, `parseAnalyticsToken` in `src/lib/env.ts` requires a 32-character lowercase hex string and fails the build otherwise. Only `.github/workflows/deploy.yml` passes `vars.PUBLIC_CF_ANALYTICS_TOKEN`; previews and CI run without it.
+
+## Head, SEO and crawl
+
+`BaseLayout.astro` emits canonical, `hreflang` (every locale plus `x-default`), Open Graph, Twitter cards, JSON-LD (`JsonLd.astro` + `structuredData` in `src/seo.ts`), `<link rel="sitemap">`, and `<meta name="build">` (the git `HEAD` SHA when built in a git checkout). `noindex` pages (such as the per-locale 404s) omit all indexing metadata.
+
+`src/pages/robots.txt.ts` and `src/pages/llms.txt.ts` are prerendered from `src/seo.ts`. Add every new indexable page to `PAGES` in `src/seo.ts` so `llms.txt` stays in sync (`tests/sitemap.test.ts` fails otherwise).
+
+Setting `robots: 'block-ai-training'` adds a `Disallow: /` group for each crawler in `AI_TRAINING_CRAWLERS` (`src/seo.ts`): `GPTBot` (OpenAI), `ClaudeBot` (Anthropic), `Google-Extended` (Google), `Applebot-Extended` (Apple), `CCBot` (Common Crawl), and `meta-externalagent` (Meta).
 
 ## Languages
 
@@ -42,7 +54,7 @@ npm run verify
 
 HTTP tests live in `tests/`, one file per concern, and use `tests/support/http.ts` against the preview server that `tests/support/global-setup.ts` starts. Browser checks live in `e2e/`. Both read the list of pages from `dist/` through `tests/support/pages.ts`, so a new page is covered without editing a test.
 
-A change to `public/_headers` must keep `tests/headers.test.ts` passing. A change to the parameter file's shape must keep `tests/second-project.test.ts` passing: it copies the site, swaps only `src/site.config.ts` for `tests/fixtures/second-project.site.config.ts`, and builds and dry-runs the copy. `tests/second-locale.test.ts` copies the site, adds a right-to-left locale through one config entry and `tests/fixtures/ar.dictionary.ts`, and runs the locale, 404, link and browser checks on the copy.
+A change to `public/_headers` must keep `tests/headers.test.ts` passing. Head metadata and JSON-LD escaping are covered by `tests/seo.test.ts` and `tests/json-ld.test.ts`; sitemap, `robots.txt` and `llms.txt` are covered by `tests/sitemap.test.ts`. A change to the parameter file's shape must keep `tests/second-project.test.ts` passing: it copies the site, swaps only `src/site.config.ts` for `tests/fixtures/second-project.site.config.ts`, and builds and dry-runs the copy. `tests/second-locale.test.ts` copies the site, adds a right-to-left locale through one config entry and `tests/fixtures/ar.dictionary.ts`, and runs the locale, 404, link, SEO, sitemap and browser checks on the copy.
 
 Deploys run only from GitHub Actions. See `docs/deploy.md`.
 

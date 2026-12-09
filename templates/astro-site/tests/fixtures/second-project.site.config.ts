@@ -1,10 +1,21 @@
 import { defineSite } from './lib/site.ts';
 
 export default defineSite({
-  brand: { name: 'Northwind Atelier' },
+  brand: { name: 'Northwind Atelier', shareImage: '/share.png' },
   domain: 'northwind-atelier.test',
   worker: 'northwind-atelier',
-  analytics: { provider: 'cloudflare', token: '0123456789abcdef0123456789abcdef' },
+  robots: 'block-ai-training',
+  business: {
+    type: 'ProfessionalService',
+    email: 'hello@northwind-atelier.test',
+    address: {
+      streetAddress: '10 Harbor Way',
+      addressLocality: 'Bristol',
+      postalCode: 'BS1 4TR',
+      addressCountry: 'GB',
+    },
+    sameAs: ['https://northwind-atelier.test/about'],
+  },
   languages: {
     defaultLocale: 'en',
     prefixDefaultLocale: false,

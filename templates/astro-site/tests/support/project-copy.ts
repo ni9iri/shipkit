@@ -38,14 +38,16 @@ export function copyTemplate(name: string): string {
 }
 
 /** Runs a command offline: no Cloudflare credentials, and no state from the Vitest run that calls it. */
-export function run(cwd: string, command: string, args: string[]): string {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('VITEST')));
+export function run(cwd: string, command: string, args: string[], extraEnv: Record<string, string> = {}): string {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !key.startsWith('VITEST') && key !== 'BUILD_SHA'),
+  );
   let output: string;
   try {
     output = execFileSync(command, args, {
       cwd,
       encoding: 'utf8',
-      env: { ...env, CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '', WRANGLER_SEND_METRICS: 'false' },
+      env: { ...env, CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '', WRANGLER_SEND_METRICS: 'false', ...extraEnv },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
   } catch (error) {
