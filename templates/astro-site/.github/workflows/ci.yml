@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Typecheck, and check wrangler.jsonc matches src/site.config.ts
+        run: npm run check
+      - run: npm run build
+      - name: Test (headers, parameter file, second Project)
+        run: npm test
+      - name: Wrangler dry-run, preview and production
+        run: npm run deploy:dry-run

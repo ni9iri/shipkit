@@ -1,0 +1,22 @@
+name: Astro site workflow mirror
+
+# Fails when a root astro-site-*.yml workflow no longer matches its template copy.
+on:
+  pull_request:
+    paths:
+      - templates/astro-site/.github/workflows/**
+      - .github/workflows/astro-site-*.yml
+      - .github/scripts/astro-site-workflows.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: node .github/scripts/astro-site-workflows.mjs --check

@@ -1,0 +1,35 @@
+---
+import site from '../site.config.ts';
+
+const { brand, analytics } = site;
+const home = Astro.site!;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{brand.name}</title>
+  </head>
+  <body>
+    <main>
+      <h1>{brand.name}</h1>
+      <p>This Project was started from the ShipKit Astro site Template.</p>
+    </main>
+    <footer>
+      <p><a href={home.href}>{home.host}</a></p>
+    </footer>
+    {
+      analytics.provider === 'cloudflare' && (
+        <script
+          is:inline
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: analytics.token })}
+        />
+      )
+    }
+  </body>
+</html>
