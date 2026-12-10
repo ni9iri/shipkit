@@ -18,6 +18,10 @@ dk() { node "$DK/bin/design-kit.ts" "$@"; }
 
 The CLI needs Node 22.18 or later and no install. `dk <command> --help` lists every flag. `$DK/README.md` documents the decision table, the Brand contract fields and what `apply` writes.
 
+## Choosing UI tools
+
+Answer "which UI tools?" from `dk decide`, not from fresh research. The rules use only adopted entries and the trial entries a Project allows; watch, reference and rejected entries never enter a Project. A tool the user has just heard of goes into the Catalog as a watch entry (see Add to catalog).
+
 ## Start a Project
 
 1. **Read the brief.** The Project's brief is whatever the user gave you: an issue, a README, a message. Take the Template from the Project itself: `astro-site` for the Astro site Template, `nextjs-app` for the Next.js app, `none` for a server-rendered tool with no framework.
