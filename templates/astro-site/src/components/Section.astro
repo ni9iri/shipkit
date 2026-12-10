@@ -1,0 +1,24 @@
+---
+/**
+ * One page section: the gutter at the sides, the section spacing above and below, and content
+ * at most `max-w-5xl` wide. Pass `labelledby` with the id of the section's heading.
+ */
+interface Props {
+  id?: string;
+  labelledby?: string;
+  tone?: 'default' | 'muted';
+  class?: string;
+}
+
+const { id, labelledby, tone = 'default', class: className } = Astro.props;
+---
+
+<section
+  id={id}
+  aria-labelledby={labelledby}
+  class:list={['px-gutter py-section', tone === 'muted' && 'bg-muted text-foreground', className]}
+>
+  <div class="mx-auto flex max-w-5xl flex-col gap-stack">
+    <slot />
+  </div>
+</section>

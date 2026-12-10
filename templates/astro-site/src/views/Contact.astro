@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../components/BaseLayout.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import Section from '../components/Section.astro';
+import { useTranslations } from '../i18n/index.ts';
+import type { Locale } from '../lib/site.ts';
+import site from '../site.config.ts';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${t.contact.title} · ${site.brand.name}`}
+  description={t.contact.description}
+  route="contact"
+>
+  <Section labelledby="contact-title">
+    <h1 id="contact-title" class="text-4xl font-bold md:text-5xl">{t.contact.title}</h1>
+    <p class="max-w-2xl text-lg text-muted-foreground">{t.contact.intro}</p>
+    <ContactLinks locale={locale} label={t.contact.title} />
+  </Section>
+</BaseLayout>

@@ -1,6 +1,12 @@
 ---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import example from '../assets/example.jpg';
 import BaseLayout from '../components/BaseLayout.astro';
+import Button from '../components/Button.astro';
+import ResponsiveImage from '../components/ResponsiveImage.astro';
+import Section from '../components/Section.astro';
 import { useTranslations } from '../i18n/index.ts';
+import { IMAGE_LAYOUTS } from '../lib/image-layout.ts';
 import type { Locale } from '../lib/site.ts';
 import site from '../site.config.ts';
 
@@ -11,15 +17,13 @@ interface Props {
 const { locale } = Astro.props;
 const t = useTranslations(locale);
 const { brand } = site;
-const home = site.url;
 ---
 
 <BaseLayout locale={locale} title={brand.name} description={t.home.description} route="">
-  <main>
-    <h1>{brand.name}</h1>
-    <p>{t.home.intro}</p>
-  </main>
-  <footer>
-    <p><a href={home.href}>{home.host}</a></p>
-  </footer>
+  <Section labelledby="home-title">
+    <h1 id="home-title" class="text-4xl font-bold md:text-6xl">{brand.name}</h1>
+    <p class="max-w-2xl text-lg text-muted-foreground">{t.home.intro}</p>
+    <p><Button href={getRelativeLocaleUrl(locale.code, 'contact')}>{t.home.cta}</Button></p>
+    <ResponsiveImage src={example} alt={t.home.imageAlt} layout={IMAGE_LAYOUTS.hero} priority />
+  </Section>
 </BaseLayout>

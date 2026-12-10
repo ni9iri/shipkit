@@ -1,6 +1,8 @@
 ---
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import BaseLayout from '../components/BaseLayout.astro';
+import Link from '../components/Link.astro';
+import Section from '../components/Section.astro';
 import { useTranslations } from '../i18n/index.ts';
 import type { Locale } from '../lib/site.ts';
 import site from '../site.config.ts';
@@ -14,9 +16,13 @@ const t = useTranslations(locale);
 ---
 
 <BaseLayout locale={locale} title={`${t.notFound.title} · ${site.brand.name}`} noindex>
-  <main>
-    <h1>{t.notFound.title}</h1>
+  <Section>
+    <h1 class="text-4xl font-bold">{t.notFound.title}</h1>
     <p>{t.notFound.body}</p>
-    <p><a href={getRelativeLocaleUrl(locale.code, '')}>{t.notFound.homeLink}</a></p>
-  </main>
+    <p>
+      <Link href={getRelativeLocaleUrl(locale.code, '')} class="text-primary underline underline-offset-4">
+        {t.notFound.homeLink}
+      </Link>
+    </p>
+  </Section>
 </BaseLayout>

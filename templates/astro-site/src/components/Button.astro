@@ -1,0 +1,26 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import Link from './Link.astro';
+
+/** A link styled as a button. `primary` is the page's main action; `secondary` sits beside it. */
+interface Props extends Omit<HTMLAttributes<'a'>, 'target' | 'rel'> {
+  href: string;
+  newTab?: boolean;
+  variant?: 'primary' | 'secondary';
+}
+
+const { variant = 'primary', class: className, ...rest } = Astro.props;
+---
+
+<Link
+  class:list={[
+    'inline-flex items-center justify-center gap-2 rounded-md border px-5 py-3 font-body font-semibold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+    variant === 'primary'
+      ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/85'
+      : 'border-border bg-background text-foreground hover:bg-muted',
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</Link>

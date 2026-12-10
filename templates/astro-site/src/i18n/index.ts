@@ -19,3 +19,8 @@ export function useTranslations(locale: Locale): Dictionary {
 export function localizedStaticPaths() {
   return site.prefixedLocales.map((locale) => ({ params: { locale: locale.code }, props: { locale } }));
 }
+
+/** The parameter file's locale for `Astro.currentLocale`: the default locale for a page outside every prefix. */
+export function localeFor(code: string | undefined): Locale {
+  return site.languages.locales.find((locale) => locale.code === code) ?? site.defaultLocale;
+}

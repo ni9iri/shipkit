@@ -55,6 +55,11 @@ export const PAGES: readonly PageEntry[] = [
     title: (site) => site.brand.name,
     description: (t) => t.home.description,
   },
+  {
+    route: 'contact',
+    title: (site, t) => `${t.contact.title} · ${site.brand.name}`,
+    description: (t) => t.contact.description,
+  },
 ];
 
 /** Absolute URL for a locale and locale-free route, always ending with `/`. */
