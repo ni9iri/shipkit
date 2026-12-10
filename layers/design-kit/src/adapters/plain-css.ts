@@ -35,3 +35,12 @@ const BASE_STYLES = [
 export function plainCss(brand: Brand): string {
   return `${[generatedHeader(brand, 'plain-css'), ...fontLoading(brand), rule(':root', lightDeclarations(brand)), ...darkModeRules(brand), ...BASE_STYLES].join('\n\n')}\n`;
 }
+
+export const plainCssProblems = (brand: Brand): string[] =>
+  Object.entries(brand.fonts).flatMap(([role, { source }]) =>
+    source.type === 'fontsource'
+      ? [
+          `fonts.${role}.source: a fontsource source needs a bundler; the plain-css Adapter writes public/brand.css as-is. Use "self-hosted".`,
+        ]
+      : [],
+  );

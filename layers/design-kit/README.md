@@ -86,7 +86,7 @@ That gives utilities such as `bg-primary`, `font-heading`, `rounded-md` and `p-g
 
 Its own CSS uses the tokens directly, as in `border: 1px solid var(--color-border)`. No Tailwind or component library is added.
 
-A browser cannot resolve a Fontsource package `@import` without a bundler, so a tool with no build step gives its fonts a `self-hosted` source and serves the files at their URLs; otherwise the page falls back to the font's `fallback` stack.
+A browser cannot resolve a Fontsource package `@import` without a bundler, so `apply` refuses a contract that gives any font a `fontsource` source to `plain-css`, naming the field. Give every font a `self-hosted` source and serve the files at their URLs.
 
 ## Layout
 

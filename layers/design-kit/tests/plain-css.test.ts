@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { fixtureProject, readTree } from './support/project.ts';
@@ -11,8 +12,18 @@ const CONTENT_SITE = ['--template', 'astro-site', '--surface', 'content-site', '
 const PLAIN_CSS = 'public/brand.css';
 const TAILWIND_CSS = 'src/styles/brand.css';
 
-const apply = (project: string, decision: string[]) =>
-  runCli(['apply', '--project', project, ...decision, '--today', '2026-12-10', '--brand', EXAMPLE_BRAND], { env: ENV });
+const EXAMPLE = JSON.parse(readFileSync(EXAMPLE_BRAND, 'utf8'));
+const SELF_HOSTED_BODY = {
+  type: 'self-hosted',
+  files: [{ url: '/fonts/inter-variable.woff2', weight: '100 900', style: 'normal' }],
+};
+
+const brandFile = (brand: unknown) => join(fixtureProject({ 'brand.json': JSON.stringify(brand) }), 'brand.json');
+
+const SELF_HOSTED = { ...EXAMPLE, fonts: { ...EXAMPLE.fonts, body: { ...EXAMPLE.fonts.body, source: SELF_HOSTED_BODY } } };
+
+const apply = (project: string, decision: string[], brand = brandFile(SELF_HOSTED)) =>
+  runCli(['apply', '--project', project, ...decision, '--today', '2026-12-10', '--brand', brand], { env: ENV });
 
 function appliedCss(decision: string[], output: string): string {
   const project = fixtureProject();
@@ -32,20 +43,19 @@ const customProperties = (text: string) =>
   Object.fromEntries([...text.matchAll(/^\s*(--[\w-]+): (.+);$/gm)].map(([, name, value]) => [name, value]));
 
 function contractTokenNames(): string[] {
-  const brand = JSON.parse(readFileSync(EXAMPLE_BRAND, 'utf8'));
   return [
     '--theme-color',
-    ...Object.keys(brand.colors.light).map((name) => `--color-${name}`),
-    ...Object.keys(brand.fonts).map((name) => `--font-${name}`),
-    ...Object.keys(brand.radii).map((name) => `--radius-${name}`),
-    ...Object.keys(brand.spacing).map((name) => `--spacing-${name}`),
+    ...Object.keys(EXAMPLE.colors.light).map((name) => `--color-${name}`),
+    ...Object.keys(EXAMPLE.fonts).map((name) => `--font-${name}`),
+    ...Object.keys(EXAMPLE.radii).map((name) => `--radius-${name}`),
+    ...Object.keys(EXAMPLE.spacing).map((name) => `--spacing-${name}`),
   ].sort();
 }
 
 describe('apply for a server-rendered tool', () => {
   it('writes every Brand contract token as a custom property on :root, plus the dark blocks', () => {
     const css = appliedCss(SERVER_RENDERED, PLAIN_CSS);
-    const colors = Object.keys(JSON.parse(readFileSync(EXAMPLE_BRAND, 'utf8')).colors.dark).map((name) => `--color-${name}`).sort();
+    const colors = Object.keys(EXAMPLE.colors.dark).map((name) => `--color-${name}`).sort();
 
     expect(Object.keys(customProperties(block(css, ':root'))).sort()).toEqual(contractTokenNames());
     expect(css).toContain('@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n    color-scheme: dark;');
@@ -67,7 +77,7 @@ describe('apply for a server-rendered tool', () => {
   it('loads the contract fonts like the tailwind-theme Adapter', () => {
     const plain = appliedCss(SERVER_RENDERED, PLAIN_CSS);
 
-    expect(plain).toContain('@import "@fontsource-variable/inter";');
+    expect(plain).toContain('src: url("/fonts/inter-variable.woff2") format("woff2");');
     expect(plain).toContain('src: url("/fonts/example-display-700.woff2") format("woff2");');
   });
 
@@ -94,6 +104,16 @@ describe('apply for a server-rendered tool', () => {
     expect(tree['AGENTS.md']).toContain('Tokens: `public/brand.css`, generated from the Brand contract by the `plain-css` Adapter');
   });
 
+  it('lists no Catalog tools in AGENTS.md when the decision uses none', () => {
+    const project = fixtureProject();
+    apply(project, SERVER_RENDERED);
+    const agents = readTree(project)['AGENTS.md'] ?? '';
+
+    expect(agents).not.toContain('Build UI with these tools');
+    expect(agents).toContain('generated from the Brand contract by the `plain-css` Adapter. Change the contract');
+    expect(agents).toContain('\n\nAdd no other UI library.');
+  });
+
   it('adds no Tailwind or component library to the Project', () => {
     const packageJson = `${JSON.stringify({ name: 'tool', private: true, dependencies: { express: '5.1.0' } }, null, 2)}\n`;
     const project = fixtureProject({ 'package.json': packageJson });
@@ -104,6 +124,19 @@ describe('apply for a server-rendered tool', () => {
     expect(Object.keys(tree).sort()).toEqual(['AGENTS.md', 'docs/adr/0001-ui-stack.md', 'package.json', PLAIN_CSS]);
     expect(tree['package.json']).toBe(packageJson);
     expect(Object.entries(tree).filter(([, content]) => /tailwind|daisyui|astryx/i.test(content))).toEqual([]);
+  });
+
+  it('refuses a Fontsource font source, writing nothing', () => {
+    const project = fixtureProject({ 'package.json': '{ "name": "tool" }\n' });
+    const before = readTree(project);
+
+    const result = apply(project, SERVER_RENDERED, EXAMPLE_BRAND);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(
+      'fonts.body.source: a fontsource source needs a bundler; the plain-css Adapter writes public/brand.css as-is. Use "self-hosted".',
+    );
+    expect(readTree(project)).toEqual(before);
   });
 
   it('writes nothing new on a rerun', () => {

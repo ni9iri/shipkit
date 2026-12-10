@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { BRAND_ADAPTERS } from '../adapters/registry.ts';
 import { AGENTS_PATH, renderUiSection, withUiSection } from '../agents-section.ts';
-import { loadBrand } from '../brand.ts';
+import { BrandError, loadBrand } from '../brand.ts';
 import type { Catalog, CatalogEntry } from '../catalog.ts';
 import { type Command, parseOptions, SHARED_HELP, sharedContext } from '../cli.ts';
 import { CheckError, UsageError } from '../errors.ts';
@@ -48,11 +48,14 @@ async function tokenWrites(decision: Decision, brandPath: string | undefined): P
     throw new UsageError(`Missing --brand: the decision runs the ${adapters.join(', ')} Adapter, which needs a Brand contract.`);
   }
   const brand = await loadBrand(brandPath);
-  return adapters.map((name) => {
+  const chosen = adapters.map((name) => {
     const adapter = BRAND_ADAPTERS[name];
     if (adapter === undefined) throw new CheckError(`The decision runs the ${name} Adapter, which is not built yet.`);
-    return { path: adapter.output, content: adapter.render(brand) };
+    return adapter;
   });
+  const problems = chosen.flatMap((adapter) => adapter.problems?.(brand) ?? []);
+  if (problems.length > 0) throw new BrandError(brandPath, problems);
+  return chosen.map((adapter) => ({ path: adapter.output, content: adapter.render(brand) }));
 }
 
 const formatResults = (results: readonly FileResult[]) =>
@@ -66,8 +69,9 @@ export const applyCommand: Command = {
 Decide the UI stack, then write it into the Project: a UI ADR in docs/adr/
 numbered after the existing ADRs, the Brand contract tokens from each
 Adapter the decision runs (tailwind-theme writes src/styles/brand.css,
-plain-css writes public/brand.css), and a UI section in AGENTS.md between shipkit-ui markers. Every input is checked
-before any file is written, and running it again changes nothing.
+plain-css writes public/brand.css), and a UI section in AGENTS.md between
+shipkit-ui markers. Every input is checked before any file is written, and
+running it again changes nothing.
 
 A Project whose UI ADR records a different decision, or whose token files
 a changed Brand contract would rewrite, needs --redesign. It
