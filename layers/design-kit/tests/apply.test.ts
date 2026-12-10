@@ -10,10 +10,10 @@ const ENV = { SHIPKIT_COMMIT: COMMIT };
 const BEGIN = '<!-- BEGIN:shipkit-ui -->';
 const END = '<!-- END:shipkit-ui -->';
 
-const DECISION = ['--template', 'astro-site', '--surface', 'content-site', '--look', 'client', '--today', '2026-12-10'];
+const DECISION = ['--template', 'astro-site', '--surface', 'content-site', '--look', 'client'];
 
-const apply = (project: string, extra: string[] = [], env: Record<string, string> = ENV) =>
-  runCli(['apply', '--project', project, ...DECISION, ...extra], { env });
+const apply = (project: string, extra: string[] = [], env: Record<string, string> = ENV, today = '2026-12-10') =>
+  runCli(['apply', '--project', project, ...DECISION, '--today', today, ...extra], { env });
 
 const STAGESHOW_TRIAL = `| Stageshow | skill | trial | Faux UI visuals. | https://example.com/stageshow | MIT | 2026-11-21 |`;
 
@@ -51,7 +51,7 @@ describe('apply writes the UI ADR', () => {
     const adr = readTree(project)['docs/adr/0001-ui-stack.md'];
     expect(adr).toMatch(/^# 1\. UI stack\n\nStatus: accepted\n\nDate: 2026-12-10\n/);
     expect(adr).toContain('| content-site | astro-site tokens and primitives | tailwind-theme |');
-    expect(adr).toMatch(/^Reason: A client content site .*Stageshow \(adopted\)/m);
+    expect(adr).toMatch(/^Reason: A content site .*Stageshow \(adopted\)/m);
     expect(adr).toContain(
       '| Stageshow | skill | adopted | https://github.com/benjitaylor/skills/tree/main/stageshow |',
     );
@@ -72,7 +72,7 @@ describe('apply writes the UI ADR', () => {
     apply(project);
     const before = readTree(project);
 
-    const result = apply(project, ['--today', '2027-01-15'], { SHIPKIT_COMMIT: 'fedcba9' });
+    const result = apply(project, [], { SHIPKIT_COMMIT: 'fedcba9' }, '2027-01-15');
 
     expect(result.code).toBe(0);
     expect(result.stdout).toMatch(/^unchanged +docs\/adr\/0002-ui-stack\.md$/m);
