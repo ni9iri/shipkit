@@ -14,7 +14,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    // `--ignore-lock` keeps astro preview in the foreground (see tests/support/preview-server.ts).
+    // `--ignore-lock` keeps astro preview in the foreground: without it Astro daemonizes the preview
+    // when it detects an AI agent, and the server would outlive the run.
     command: `node node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port ${port} --ignore-lock`,
     url: `http://127.0.0.1:${port}`,
     // Never test a server left over from another run: it may serve an older build.

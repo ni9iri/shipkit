@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
 // Unit tests and HTTP tests against the built site. Run `npm run build` first: the global
-// setup serves dist/ with `astro preview` and stops it afterwards.
+// setup serves dist/ with `wrangler dev` and stops it afterwards.
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],

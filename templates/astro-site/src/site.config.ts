@@ -5,4 +5,9 @@ export default defineSite({
   domain: 'example.com',
   worker: 'example-studio',
   analytics: { provider: 'off' },
+  languages: {
+    defaultLocale: 'en',
+    prefixDefaultLocale: false,
+    locales: [{ code: 'en', lang: 'en', ogLocale: 'en_US', dir: 'ltr', name: 'English' }],
+  },
 });

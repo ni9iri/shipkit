@@ -9,8 +9,20 @@ This website. It was started from the ShipKit Astro site Template and now lives 
 _Avoid_: app, instance, build
 
 **Parameter file**:
-`src/site.config.ts`, the one file that holds the brand name, domain, Worker name and analytics setting.
+`src/site.config.ts`, the one file that holds the brand name, domain, Worker name, analytics setting and languages.
 _Avoid_: settings, env, constants
+
+**Locale**:
+One language the site is published in: an entry in the parameter file's `languages.locales`, with its URL code, `lang`, OG locale and text direction.
+_Avoid_: language version, translation, region
+
+**Default locale**:
+The locale served at `/` when the prefix policy is `prefixDefaultLocale: false`. Every other locale is a prefixed locale, served at `/<code>/`.
+_Avoid_: main language, fallback
+
+**Dictionary**:
+A locale's copy, in `src/i18n/dictionaries/<code>.ts`, typed by `Dictionary` in `src/i18n/types.ts`. Every dictionary has the default locale's keys.
+_Avoid_: translations file, strings, messages
 
 **Preview Worker**:
 The Worker defined at the top level of `wrangler.jsonc`, named `<worker>-preview`. It serves pull request previews on `workers.dev` only and has no routes.

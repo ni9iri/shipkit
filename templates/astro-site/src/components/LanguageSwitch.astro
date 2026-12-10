@@ -1,0 +1,34 @@
+---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import type { Locale } from '../lib/site.ts';
+import site from '../site.config.ts';
+
+interface Props {
+  locale: Locale;
+  label: string;
+}
+
+const { locale, label } = Astro.props;
+const { locales } = site.languages;
+---
+
+{
+  locales.length > 1 && (
+    <nav aria-label={label}>
+      <ul>
+        {locales.map((other) => (
+          <li>
+            <a
+              href={getRelativeLocaleUrl(other.code, '')}
+              hreflang={other.lang}
+              lang={other.lang}
+              aria-current={other.code === locale.code ? 'true' : undefined}
+            >
+              {other.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
