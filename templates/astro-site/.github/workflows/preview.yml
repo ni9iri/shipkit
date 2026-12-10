@@ -1,0 +1,56 @@
+name: Preview
+
+# Uploads each pull request as a version of the preview Worker (the wrangler.jsonc
+# top level, workers.dev only) under the alias pr-<number>. Without the
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets, as on fork PRs, the
+# credentials job reports a notice and the preview job is skipped, not failed.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  credentials:
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - id: check
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Preview skipped::Set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to upload previews. See docs/deploy.md."
+          fi
+
+  preview:
+    needs: credentials
+    if: needs.credentials.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Upload a preview version
+        run: |
+          set -o pipefail
+          npx wrangler versions upload --env="" --preview-alias "pr-${{ github.event.number }}" | tee "$RUNNER_TEMP/upload.log"
+          grep -i 'preview' "$RUNNER_TEMP/upload.log" >> "$GITHUB_STEP_SUMMARY" || true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

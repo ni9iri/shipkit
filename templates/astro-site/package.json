@@ -1,0 +1,29 @@
+{
+  "name": "astro-site",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "wrangler:config": "node scripts/wrangler-config.ts",
+    "build": "npm run wrangler:config && astro build",
+    "preview": "astro preview",
+    "check": "node scripts/wrangler-config.ts --check && astro check",
+    "test": "vitest run",
+    "deploy:dry-run": "wrangler deploy --dry-run --env=\"\" && wrangler deploy --dry-run --env production",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "astro": "7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.172.1"
+  }
+}
