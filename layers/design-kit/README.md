@@ -18,7 +18,18 @@ node bin/design-kit.ts --help
 
 `catalog check` validates the Catalog and lists adopted and trial entries last reviewed more than 90 days before `--today` as stale. Stale entries are a report, not a failure: the check exits 0 and the `shipkit-ui` skill shows them at Project start.
 
-Exit codes: 0 success, 1 a check or validation failure (an invalid Catalog, a refused entry, no matching rule), 2 a usage error (a missing or unknown input, named with its allowed values).
+`decide` covers these cases; any other combination exits 2 naming the covered ones:
+
+| Template | Surface | Admin | Decision |
+| --- | --- | --- | --- |
+| `astro-site` | `content-site` | `none` | Template tokens and primitives (`tailwind-theme`) |
+| `astro-site` | `content-site` | `small` | Same, with the admin inside the site on the design kit's form controls |
+| `astro-site` | `content-site` | `large` | The site, plus a separate `nextjs-app` with DaisyUI and a copy of the Brand contract |
+| `nextjs-app` | `content-site` | any | One app: tokens and Tailwind on public pages, DaisyUI on app screens |
+| `nextjs-app` | `app` | any | DaisyUI (`tailwind-theme`); Astryx in its neutral theme with `--allow-trial Astryx` |
+| `none` | `server-rendered` | any | Brand contract as plain CSS (`plain-css`), no Catalog entries |
+
+Exit codes: 0 success, 1 a check or validation failure (an invalid Catalog, a refused entry), 2 a usage error (a missing or unknown input, named with its allowed values, or a combination no decision rule covers).
 
 Every command takes `--catalog <path>` (default: `catalog.md` here), `--today <YYYY-MM-DD>` (default: the current date) and `--json`. `apply` will read the ShipKit commit it records from `SHIPKIT_COMMIT`, falling back to `git rev-parse HEAD`.
 
@@ -28,7 +39,7 @@ Every command takes `--catalog <path>` (default: `catalog.md` here), `--today <Y
 - `src/commands/<command>.ts`: one file per command, exporting a `Command` (name, summary, help, run). `decide.ts` and `catalog-check.ts` exist; `apply.ts` comes next.
 - `src/cli.ts`: option parsing shared by every command, the `--catalog`/`--today`/`--json` context, and enum checks that raise usage errors.
 - `src/catalog.ts`: parses the Catalog table into typed entries, reporting every bad row with its line.
-- `src/rules.ts`: the decision rules as a table of rows. The first row whose `when` matches the inputs wins; add a rule by adding a row above any broader one. The decision only uses adopted entries and the trial entries passed with `--allow-trial`.
+- `src/rules.ts`: the decision rules as a table of rows. The first row whose `when` matches the inputs wins; add a rule by adding a row above any broader one. A row with `allowTrial` matches only when that trial entry is passed with `--allow-trial`. The decision only uses adopted entries and the trial entries passed with `--allow-trial`.
 - `tests/`: vitest runs the real CLI as a process through `tests/support/run-cli.ts`, with temporary Project directories from `tests/support/project.ts`. Tests never import `src/`.
 
 ```sh
