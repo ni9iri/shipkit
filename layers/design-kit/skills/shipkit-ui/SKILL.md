@@ -12,7 +12,7 @@ The design kit is a ShipKit Layer. This skill drives its CLI; the CLI makes the 
 The design kit is two folders above this skill's real path. Resolve it once per session:
 
 ```sh
-DK="$(realpath <this skill folder>)/../.."
+DK="$(realpath "<this skill folder>/../..")"
 dk() { node "$DK/bin/design-kit.ts" "$@"; }
 ```
 
@@ -36,7 +36,10 @@ The CLI needs Node 22.18 or later and no install. `dk <command> --help` lists ev
 
 6. **Apply.** Run `dk apply --project <dir> --brand <dir>/brand.json` with the same flags as `decide`. Show the files it lists as created, updated or unchanged. A Brand contract error names each bad field: fix those fields and rerun.
 
-7. **Wire the tokens** as the README's Adapters section says: `tailwind-theme` writes `src/styles/brand.css`, imported after Tailwind in the global stylesheet; `plain-css` writes `public/brand.css`, linked from every page. Build the Project to confirm.
+7. **Wire the tokens** as the README's Adapters section says, then build the Project to confirm.
+   - Install each Fontsource package the Brand contract names.
+   - `tailwind-theme` writes `src/styles/brand.css`. The Project needs Tailwind 4: when it has none (the Astro site Template carries none yet), install `tailwindcss` and `@tailwindcss/vite` and add `tailwindcss()` to `vite.plugins` in `astro.config.ts`. Then start the global stylesheet with `@import "tailwindcss";` and `@import "./brand.css";`.
+   - `plain-css` writes `public/brand.css`; link it from every page.
 
 ## Redesign
 
@@ -46,7 +49,9 @@ A redesign is a live site taking new brand tokens or a new site-wide layout. A P
 2. Update `brand.json` with the new tokens.
 3. Run `dk catalog check`, then `dk decide`, as for a new Project.
 4. Run `dk apply --redesign` with the same flags. Never run plain `apply` on a Project that has a UI ADR to change its brand: it would rewrite the tokens with no new UI ADR to record why.
-5. Show the new UI ADR, the old one now marked `Status: replaced by …`, and the token files. Touch only the design layer: no architecture, deployment, routing or content changes come with a redesign.
+5. Show the new UI ADR, the old one now marked `Status: replaced by …`, and the token files. Install any Fontsource package the new contract adds, remove the ones it drops, and build.
+
+Touch only the design layer: no architecture, deployment, routing or content changes come with a redesign.
 
 Leave live sites that are not being redesigned alone.
 
@@ -83,4 +88,4 @@ Gallery and reference entries (21st.dev, Magic UI, React Bits, Uiverse, Mobbin, 
 
 ## Fixes found in a Project
 
-The Project owns its copied design kit files. An improvement worth having in ShipKit becomes a ShipKit issue labelled `design-kit`, ported by hand; never sync files back automatically.
+The Project owns its copied design kit files. An improvement worth having in ShipKit becomes a ShipKit issue labelled `design-kit` (create the label if it is missing), ported by hand; never sync files back automatically.
