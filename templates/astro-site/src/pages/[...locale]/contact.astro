@@ -1,0 +1,12 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { everyLocaleStaticPaths } from '../../i18n/index.ts';
+import Contact from '../../views/Contact.astro';
+
+export const getStaticPaths = everyLocaleStaticPaths;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { locale } = Astro.props;
+---
+
+<Contact locale={locale} />
