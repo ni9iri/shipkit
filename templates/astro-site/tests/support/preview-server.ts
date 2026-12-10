@@ -64,12 +64,23 @@ export async function startPreviewServer(): Promise<PreviewServer> {
   }
 
   const port = await freePort();
+  const inspectorPort = await freePort();
   const baseUrl = `http://127.0.0.1:${port}`;
 
   let log = '';
   const child = spawn(
     process.execPath,
-    [wranglerBin, 'dev', '--ip', '127.0.0.1', '--port', String(port), '--show-interactive-dev-session=false'],
+    [
+      wranglerBin,
+      'dev',
+      '--ip',
+      '127.0.0.1',
+      '--port',
+      String(port),
+      '--inspector-port',
+      String(inspectorPort),
+      '--show-interactive-dev-session=false',
+    ],
     // Own process group, so stop() takes down workerd too.
     {
       cwd: root,
