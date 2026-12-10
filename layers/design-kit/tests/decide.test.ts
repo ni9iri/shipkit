@@ -74,6 +74,8 @@ describe('decide usage errors', () => {
     ['an --allow-trial that is not a trial entry', [...ASTRO_CLIENT_SITE, '--allow-trial', 'DaisyUI'], /Unknown --allow-trial "DaisyUI"\. Allowed values \(trial entries in the Catalog\): Astryx\./],
     ['an unknown option', [...ASTRO_CLIENT_SITE, '--colour', 'red'], /Unknown option '--colour'/],
     ['a malformed --today', [...ASTRO_CLIENT_SITE, '--today', '2026-02-30'], /--today "2026-02-30" is not a YYYY-MM-DD date/],
+    ['a repeated --template', [...ASTRO_CLIENT_SITE, '--template', 'nextjs-app'], /--template was given more than once/],
+    ['a repeated --today', [...ASTRO_CLIENT_SITE, '--today', '2026-12-01', '--today=2026-12-02'], /--today was given more than once/],
     ['a missing --catalog file', [...ASTRO_CLIENT_SITE, '--catalog', 'no-such-catalog.md'], /--catalog: cannot read no-such-catalog\.md/],
     ['an unknown command', ['choose'], /Unknown command "choose"/],
     ['no command', [], /Missing command/],

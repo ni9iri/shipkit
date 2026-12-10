@@ -1,4 +1,4 @@
-import { type IsoDate, parseIsoDate } from './date.ts';
+import { hasIsoDateShape, type IsoDate, parseIsoDate } from './date.ts';
 import { CheckError } from './errors.ts';
 
 export const KINDS = ['design-system', 'behaviour-library', 'gallery', 'skill', 'css-framework'] as const;
@@ -32,8 +32,8 @@ function tableCells(line: string): string[] | undefined {
   if (!trimmed.startsWith('|') || !trimmed.endsWith('|')) return undefined;
   return trimmed
     .slice(1, -1)
-    .split('|')
-    .map((cell) => cell.trim());
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.replaceAll('\\|', '|').trim());
 }
 
 function member<T extends string>(allowed: readonly T[], value: string): T | undefined {
@@ -53,7 +53,10 @@ function parseRow(cells: string[]): CatalogEntry | string[] {
   if (status === undefined) problems.push(`unknown status "${statusText}"; expected one of ${STATUSES.join(', ')}`);
   const lastReviewed = parseIsoDate(reviewedText);
   if (reviewedText === '') problems.push('missing last_reviewed');
-  else if (lastReviewed === undefined) problems.push(`last_reviewed "${reviewedText}" is not a YYYY-MM-DD date`);
+  else if (lastReviewed === undefined) {
+    const expected = hasIsoDateShape(reviewedText) ? 'valid date' : 'YYYY-MM-DD date';
+    problems.push(`last_reviewed "${reviewedText}" is not a ${expected}`);
+  }
 
   if (problems.length > 0 || kind === undefined || status === undefined || lastReviewed === undefined) return problems;
   return { name, kind, status, purpose, link, license, lastReviewed };
