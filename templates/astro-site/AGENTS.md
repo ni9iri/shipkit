@@ -71,3 +71,19 @@ The five default triage labels, each label string equal to its role name. See `d
 ### Domain docs
 
 Single-context: `GLOSSARY.md` at the root and `docs/adr/` for ADRs. See `docs/agents/domain.md`.
+
+<!-- BEGIN:shipkit-ui -->
+
+## UI stack
+
+The ShipKit design kit writes this section and `design-kit apply` replaces it. The decision and its reason are in [UI ADR 0002](docs/adr/0002-ui-stack.md).
+
+- **content-site**: astro-site tokens and primitives. Tokens: `src/styles/brand.css`, generated from the Brand contract by the `tailwind-theme` Adapter. Change the contract and rerun `design-kit apply`; edits to the file are overwritten.
+
+Build UI with these tools, and read their docs before using one:
+
+- [Stageshow](https://github.com/benjitaylor/skills/tree/main/stageshow) (skill): Faux product UI for marketing visuals: hero and feature-card stills and cursor demos, built as React components.
+
+Add no other UI library. Changing the stack takes `design-kit apply --redesign`, which writes a new UI ADR.
+
+<!-- END:shipkit-ui -->

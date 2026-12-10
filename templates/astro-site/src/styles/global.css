@@ -1,3 +1,19 @@
+@import "tailwindcss";
+@import "./brand.css";
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-body);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+  }
+}
+
 /*
  * Per-language line height. Scripts with stacked diacritics, tall glyphs or dense
  * characters need more leading than Latin text. `:lang()` also matches the
