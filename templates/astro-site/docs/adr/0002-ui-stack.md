@@ -36,4 +36,4 @@ Catalog entries used:
 
 ## Source
 
-The design kit came from ShipKit commit `c7197f3f1ae918883431879d7bffc5686b5c3b98`.
+The design kit came from ShipKit commit `4f6094e4a38027a51362d7f7f953c00dab8c352c`.
