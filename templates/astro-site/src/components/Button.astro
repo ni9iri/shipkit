@@ -2,7 +2,6 @@
 import type { HTMLAttributes } from 'astro/types';
 import Link from './Link.astro';
 
-/** A link styled as a button. `primary` is the page's main action; `secondary` sits beside it. */
 interface Props extends Omit<HTMLAttributes<'a'>, 'target' | 'rel'> {
   href: string;
   newTab?: boolean;

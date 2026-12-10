@@ -6,11 +6,6 @@ import site from '../site.config.ts';
 import LanguageSwitch from './LanguageSwitch.astro';
 import Link from './Link.astro';
 
-/**
- * The brand, the main navigation and the language switch. Below `md` they collapse behind a menu
- * button: `aria-expanded` drives both the CSS and the script, and Escape closes the menu and
- * returns focus to the button.
- */
 interface Props {
   locale: Locale;
 }
