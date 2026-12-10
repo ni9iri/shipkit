@@ -57,6 +57,7 @@ jobs:
       - run: npm run build
       - name: Upload a preview version
         run: |
+          set -o pipefail
           npx wrangler versions upload --env="" --preview-alias "pr-${{ github.event.number }}" | tee "$RUNNER_TEMP/upload.log"
           grep -i 'preview' "$RUNNER_TEMP/upload.log" >> "$GITHUB_STEP_SUMMARY" || true
         env:
