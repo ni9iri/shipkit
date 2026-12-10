@@ -12,7 +12,7 @@ The [`shipkit-ui` skill](skills/shipkit-ui/SKILL.md) runs the design kit routine
 ln -s "$PWD/skills/shipkit-ui" ~/.claude/skills/shipkit-ui
 ```
 
-[`dry-runs.md`](skills/shipkit-ui/dry-runs.md) records the skill followed end to end on a new Astro Project and on a redesign.
+[`dry-runs.md`](docs/shipkit-ui-dry-runs.md) records the skill followed end to end on a new Astro Project and on a redesign.
 
 ## Run the CLI
 

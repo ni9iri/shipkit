@@ -27,7 +27,7 @@ Answer "which UI tools?" from `dk decide`, not from fresh research. The rules us
 1. **Read the brief.** The Project's brief is whatever the user gave you: an issue, a README, a message. Take the Template from the Project itself: `astro-site` for the Astro site Template, `nextjs-app` for the Next.js app, `none` for a server-rendered tool with no framework.
 
 2. **Ask only what the brief leaves open, at most two questions, in one message.** A brief that answers both asks nothing.
-   - **What is it?** A content site (`--surface content-site`), an app or dashboard (`--surface app`), or both. Both means a content site with an admin: `--admin small` for about three admin screens or fewer, `--admin large` for more. A server-rendered tool with no framework is `--template none --surface server-rendered`.
+   - **What is it?** A content site (`--surface content-site`), an app or dashboard (`--surface app`), or both. Both is `--surface content-site` with an admin: `--admin small` for about three admin screens or fewer, `--admin large` for more. A server-rendered tool with no framework is `--template none --surface server-rendered`.
    - **Whose look is it?** A client's brand (`--look client`), one of the operator's own brands (`--look own-brand`), or a plain internal tool (`--look internal`).
 
    Never ask about trial entries. Pass `--allow-trial <name>` only when the user says they want that trial entry in this Project.
@@ -44,6 +44,8 @@ Answer "which UI tools?" from `dk decide`, not from fresh research. The rules us
    - Install each Fontsource package the Brand contract names; serve each self-hosted font file at its URL.
    - `tailwind-theme` writes `src/styles/brand.css`. The Project needs Tailwind 4: when it has none (the Astro site Template carries none yet), install `tailwindcss` and `@tailwindcss/vite` and add `tailwindcss()` to `vite.plugins` in `astro.config.ts`. Then start the global stylesheet with `@import "tailwindcss";` and `@import "./brand.css";`.
    - `plain-css` writes `public/brand.css`; link it from every page.
+
+8. **Large admin.** When `decide` lists an `app` surface beside `content-site` (`--admin large`), the admin is a separate Project from the Next.js app Template. Copy `brand.json` into it and run steps 3–7 there with `--template nextjs-app --surface app` and the same `--look`.
 
 ## Redesign
 
