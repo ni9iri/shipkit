@@ -1,0 +1,56 @@
+{
+  "name": "Northwind Atelier",
+  "themeColor": "#9a3412",
+  "colors": {
+    "light": {
+      "background": "#fbf7f0",
+      "foreground": "#2b2118",
+      "muted": "#efe6d8",
+      "muted-foreground": "#6b5a48",
+      "primary": "#9a3412",
+      "primary-foreground": "#ffffff",
+      "accent": "#166534",
+      "accent-foreground": "#ffffff",
+      "border": "#d6c7b0"
+    },
+    "dark": {
+      "background": "#1c1611",
+      "foreground": "#f5efe6",
+      "muted": "#2a221a",
+      "muted-foreground": "#bfae98",
+      "primary": "#fdba74",
+      "primary-foreground": "#1c1611",
+      "accent": "#86efac",
+      "accent-foreground": "#1c1611",
+      "border": "#4a3d2f"
+    }
+  },
+  "fonts": {
+    "body": {
+      "family": "Northwind Serif",
+      "fallback": ["Georgia", "serif"],
+      "source": {
+        "type": "self-hosted",
+        "files": [
+          { "url": "/fonts/example-display-400.woff2", "weight": "400", "style": "normal" },
+          { "url": "/fonts/example-display-700.woff2", "weight": "700", "style": "normal" }
+        ]
+      }
+    },
+    "heading": {
+      "family": "Inter Variable",
+      "fallback": ["system-ui", "sans-serif"],
+      "source": { "type": "fontsource", "package": "@fontsource-variable/inter" }
+    }
+  },
+  "radii": {
+    "sm": "0.5rem",
+    "md": "9999px",
+    "lg": "1.5rem"
+  },
+  "spacing": {
+    "gutter": "1rem",
+    "stack": "1.5rem",
+    "section": "4rem"
+  }
+}
