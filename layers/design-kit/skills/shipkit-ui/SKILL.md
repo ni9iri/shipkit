@@ -36,12 +36,12 @@ Answer "which UI tools?" from `dk decide`, not from fresh research. The rules us
 
 4. **Decide.** Run `dk decide` with the flags from step 2 and show the user the decision and its reason as printed. A refused entry (exit 1) or an uncovered combination (exit 2) is reported as is; never pick a stack the rules did not.
 
-5. **Brand contract.** The Project keeps it at `brand.json` in its root. When it is missing, copy `$DK/brand.example.json` there and fill it from the brief and the brand's assets: name, theme color, light and dark colors, fonts with their loading source, radii, spacing. Ask the user only for values you cannot find. The field rules are in `$DK/README.md`.
+5. **Brand contract.** The Project keeps it at `brand.json` in its root. When it is missing, copy `$DK/brand.example.json` there and fill it from the brief and the brand's assets: name, theme color, light and dark colors, fonts with their loading source, radii, spacing. A `plain-css` Project has no bundler, so its fonts take a `self-hosted` source. Ask the user only for values you cannot find. The field rules are in `$DK/README.md`.
 
 6. **Apply.** Run `dk apply --project <dir> --brand <dir>/brand.json` with the same flags as `decide`. Show the files it lists as created, updated or unchanged. A Brand contract error names each bad field: fix those fields and rerun.
 
 7. **Wire the tokens** as the README's Adapters section says, then build the Project to confirm.
-   - Install each Fontsource package the Brand contract names.
+   - Install each Fontsource package the Brand contract names; serve each self-hosted font file at its URL.
    - `tailwind-theme` writes `src/styles/brand.css`. The Project needs Tailwind 4: when it has none (the Astro site Template carries none yet), install `tailwindcss` and `@tailwindcss/vite` and add `tailwindcss()` to `vite.plugins` in `astro.config.ts`. Then start the global stylesheet with `@import "tailwindcss";` and `@import "./brand.css";`.
    - `plain-css` writes `public/brand.css`; link it from every page.
 
@@ -52,7 +52,7 @@ A redesign is a live site taking new brand tokens or a new site-wide layout. A P
 1. Ask the two questions again, skipping those the redesign request answers.
 2. Update `brand.json` with the new tokens.
 3. Run `dk catalog check`, then `dk decide`, as for a new Project.
-4. Run `dk apply --redesign` with the same flags. Never run plain `apply` on a Project that has a UI ADR to change its brand: it would rewrite the tokens with no new UI ADR to record why.
+4. Run `dk apply --redesign` with the same flags, never plain `apply`: a new UI ADR must record the change, and plain `apply` refuses a changed Brand contract or decision.
 5. Show the new UI ADR, the old one now marked `Status: replaced by …`, and the token files. Install any Fontsource package the new contract adds, remove the ones it drops, and build.
 
 Touch only the design layer: no architecture, deployment, routing or content changes come with a redesign.

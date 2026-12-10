@@ -1,6 +1,6 @@
 # shipkit-ui dry runs
 
-Recorded on 2026-12-10 by following `SKILL.md` step by step, as an agent would, against ShipKit commit `7b3f912` (the first commit of this skill; the CLI is unchanged since `c7197f3`). Fernhill Bakery is a made-up brand. Scratch directories sat outside the repo; `<scratch>` stands for that path. Step 7's wording was tightened after these runs to name what they had to do: install the Fontsource packages, and add Tailwind to a Project that has none.
+Recorded on 2026-12-10 by following `SKILL.md` step by step, as an agent would, against the design kit CLI at `4f6094e`, the head of the stack this skill sits on. Fernhill Bakery is a made-up brand. Scratch directories sat outside the repo; `<scratch>` stands for that path. Step 7's wording was tightened after these runs to name what they had to do: install the Fontsource packages, and add Tailwind to a Project that has none.
 
 Setup, as the skill gives it:
 
@@ -76,7 +76,7 @@ unchanged  src/styles/brand.css
 unchanged  AGENTS.md
 ```
 
-UI ADR 0002 follows the Template's ADR 0001, records the inputs, the decision table, Stageshow (adopted) and `ShipKit commit 7b3f9126…`. The `AGENTS.md` section sits between `<!-- BEGIN:shipkit-ui -->` and `<!-- END:shipkit-ui -->`.
+UI ADR 0002 follows the Template's ADR 0001, records the inputs, the decision table, Stageshow (adopted) and the ShipKit commit of the checkout that ran it. The `AGENTS.md` section sits between `<!-- BEGIN:shipkit-ui -->` and `<!-- END:shipkit-ui -->`.
 
 Step 7. The Astro site Template on `main` has no Tailwind, so the wiring step installed `tailwindcss`, `@tailwindcss/vite` and both Fontsource packages, added `tailwindcss()` to `vite.plugins` in `astro.config.ts`, and put the two imports at the top of `src/styles/global.css`. `npm run build` passed; the built stylesheet holds `--color-primary:#b5532c`, the dark value `#e08a62` under `prefers-color-scheme:dark`, and `Fraunces Variable`.
 
@@ -101,7 +101,15 @@ The Project is a copy of the finished dry run 1 site, committed, so it already h
 
 Step 1. The request answers both questions again (content site, no admin; the client's look), so none are asked. Step 2 rewrote `brand.json`: both palettes, theme color, the heading font as `@fontsource/dm-serif-display`, radii `2px`/`4px`/`8px`. Step 3 gave the same `catalog check` and `decide` output as dry run 1.
 
-Before step 4, every file outside `.git` and `node_modules` was hashed (74 files). Step 4:
+After step 2, every file outside `.git` and `node_modules` was hashed (74 files). Plain `apply`, which the skill forbids here, refuses the changed contract:
+
+```text
+$ dk apply --project . --brand ./brand.json --template astro-site --surface content-site --look client
+The Brand contract changed. Rerun with --redesign so a new UI ADR records it. Nothing was written.
+exit 1
+```
+
+Step 4:
 
 ```text
 $ dk apply --project . --brand ./brand.json --redesign --template astro-site --surface content-site --look client
@@ -112,11 +120,10 @@ updated    AGENTS.md
 exit 0
 ```
 
-Hashing again and comparing, the only changes are the Brand contract from step 2 and the design files `apply` wrote; the other 69 files are byte-identical:
+Hashing again and comparing, the only changes are the design files `apply` wrote; the other 70 files are byte-identical:
 
 ```text
 changed ./AGENTS.md
-changed ./brand.json
 changed ./docs/adr/0002-ui-stack.md
 changed ./src/styles/brand.css
 new ./docs/adr/0003-ui-stack.md
@@ -138,15 +145,6 @@ $ git diff AGENTS.md
 ```
 
 Rerunning step 4 printed `unchanged` for all three files. Then step 5's font change: install `@fontsource/dm-serif-display`, uninstall `@fontsource-variable/fraunces`, and `npm run build` passed with `--color-primary:#14213d`, dark `#8fb3ff` and `DM Serif Display` in the built stylesheet.
-
-For contrast, on a throwaway copy, the plain `apply` the skill forbids accepts the same brand change and records nothing: ADR and `AGENTS.md` unchanged, only `src/styles/brand.css` updated, so the rebrand would leave no UI ADR behind.
-
-```text
-$ dk apply --project . --brand ./brand.json --template astro-site --surface content-site --look client
-unchanged  docs/adr/0002-ui-stack.md
-updated    src/styles/brand.css
-unchanged  AGENTS.md
-```
 
 ## Add to catalog
 
