@@ -1,7 +1,19 @@
+import { execFileSync } from 'node:child_process';
 import { rename, rmdir } from 'node:fs/promises';
+import sitemap from '@astrojs/sitemap';
 import type { AstroIntegration } from 'astro';
 import { defineConfig } from 'astro/config';
 import site from './src/site.config.ts';
+
+function gitSha(): string | undefined {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+const buildSha = gitSha();
 
 /**
  * Workers' `404-page` handling serves the nearest 404.html up the path, but Astro builds
@@ -34,5 +46,34 @@ export default defineConfig({
       redirectToDefaultLocale: site.languages.prefixDefaultLocale,
     },
   },
-  integrations: [localeNotFoundPages],
+  integrations: [
+    sitemap({
+      i18n: {
+        defaultLocale: site.defaultLocale.code,
+        locales: Object.fromEntries(site.languages.locales.map((locale) => [locale.code, locale.lang])),
+      },
+      filter: (page) => {
+        const { pathname } = new URL(page);
+        if (/\/404\/?$/.test(pathname)) return false;
+        if (site.languages.prefixDefaultLocale && pathname === '/') return false;
+        return true;
+      },
+      serialize: (item) => {
+        const links =
+          item.links && item.links.length > 0 ? [...item.links] : [{ lang: site.defaultLocale.lang, url: item.url }];
+        const defaultLink = links.find((link) => link.lang === site.defaultLocale.lang);
+        if (defaultLink && !links.some((link) => link.lang === 'x-default')) {
+          links.push({ lang: 'x-default', url: defaultLink.url });
+        }
+        item.links = links;
+        return item;
+      },
+    }),
+    localeNotFoundPages,
+  ],
+  vite: {
+    define: {
+      'import.meta.env.BUILD_SHA': JSON.stringify(buildSha ?? ''),
+    },
+  },
 });

@@ -10,11 +10,11 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = useTranslations(locale);
-const { brand, analytics } = site;
+const { brand } = site;
 const home = site.url;
 ---
 
-<BaseLayout locale={locale} title={brand.name}>
+<BaseLayout locale={locale} title={brand.name} description={t.home.description} route="">
   <main>
     <h1>{brand.name}</h1>
     <p>{t.home.intro}</p>
@@ -22,14 +22,4 @@ const home = site.url;
   <footer>
     <p><a href={home.href}>{home.host}</a></p>
   </footer>
-  {
-    analytics.provider === 'cloudflare' && (
-      <script
-        is:inline
-        defer
-        src="https://static.cloudflareinsights.com/beacon.min.js"
-        data-cf-beacon={JSON.stringify({ token: analytics.token })}
-      />
-    )
-  }
 </BaseLayout>

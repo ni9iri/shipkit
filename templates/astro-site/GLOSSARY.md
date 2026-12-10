@@ -9,7 +9,7 @@ This website. It was started from the ShipKit Astro site Template and now lives 
 _Avoid_: app, instance, build
 
 **Parameter file**:
-`src/site.config.ts`, the one file that holds the brand name, domain, Worker name, analytics setting and languages.
+`src/site.config.ts`, the one file that holds the brand name and share image, domain, Worker name, robots policy, business structured data and languages.
 _Avoid_: settings, env, constants
 
 **Locale**:

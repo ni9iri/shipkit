@@ -1,4 +1,21 @@
-export type Analytics = { readonly provider: 'off' } | { readonly provider: 'cloudflare'; readonly token: string };
+/** `block-ai-training` adds a Disallow group for the AI-training crawlers in `AI_TRAINING_CRAWLERS`. */
+export type RobotsPolicy = 'default' | 'block-ai-training';
+
+export interface BusinessAddress {
+  readonly streetAddress: string;
+  readonly addressLocality: string;
+  readonly postalCode?: string;
+  readonly addressCountry: string;
+}
+
+/** schema.org facts for the business node in every page's JSON-LD. */
+export interface Business {
+  readonly type: string;
+  readonly email?: string;
+  readonly telephone?: string;
+  readonly address?: BusinessAddress;
+  readonly sameAs?: readonly string[];
+}
 
 /** One language the site is published in. */
 export interface Locale {
@@ -21,10 +38,15 @@ export interface Languages {
 }
 
 export interface SiteParams {
-  readonly brand: { readonly name: string };
+  readonly brand: {
+    readonly name: string;
+    /** Site-root path of the 1200x630 PNG share image, such as `/share.png`. */
+    readonly shareImage: string;
+  };
   readonly domain: string;
   readonly worker: string;
-  readonly analytics: Analytics;
+  readonly robots: RobotsPolicy;
+  readonly business: Business;
   readonly languages: Languages;
 }
 
@@ -41,6 +63,51 @@ const PREVIEW_SUFFIX = '-preview';
 const WORKER_NAME = new RegExp(`^(?!-)[a-z0-9-]{1,${63 - PREVIEW_SUFFIX.length}}(?<!-)$`);
 const LOCALE_CODE = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/;
 const OG_LOCALE = /^[a-z]{2,3}_[A-Z]{2}$/;
+const SHARE_IMAGE = /^\/\S+$/;
+const SCHEMA_TYPE = /^[A-Z][A-Za-z]+$/;
+const COUNTRY_CODE = /^[A-Z]{2}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function checkBusiness(business: Business): void {
+  if (!SCHEMA_TYPE.test(business.type)) {
+    throw new Error(`site.config: business.type "${business.type}" must be a PascalCase schema.org type`);
+  }
+  if (business.email !== undefined && !EMAIL.test(business.email)) {
+    throw new Error(`site.config: business.email "${business.email}" is not a valid email address`);
+  }
+  if (business.telephone !== undefined && business.telephone.trim() === '') {
+    throw new Error('site.config: business.telephone is empty');
+  }
+  if (business.address !== undefined) {
+    if (business.address.streetAddress.trim() === '') {
+      throw new Error('site.config: business.address.streetAddress is empty');
+    }
+    if (business.address.addressLocality.trim() === '') {
+      throw new Error('site.config: business.address.addressLocality is empty');
+    }
+    if (business.address.postalCode !== undefined && business.address.postalCode.trim() === '') {
+      throw new Error('site.config: business.address.postalCode is empty');
+    }
+    if (!COUNTRY_CODE.test(business.address.addressCountry)) {
+      throw new Error(
+        `site.config: business.address.addressCountry "${business.address.addressCountry}" must be an ISO 3166-1 alpha-2 code`,
+      );
+    }
+  }
+  if (business.sameAs !== undefined) {
+    for (const entry of business.sameAs) {
+      let parsed: URL;
+      try {
+        parsed = new URL(entry);
+      } catch {
+        throw new Error(`site.config: business.sameAs "${entry}" must be an absolute https URL`);
+      }
+      if (parsed.protocol !== 'https:') {
+        throw new Error(`site.config: business.sameAs "${entry}" must be an absolute https URL`);
+      }
+    }
+  }
+}
 
 function checkLocale(locale: Locale): void {
   if (!LOCALE_CODE.test(locale.code)) {
@@ -85,6 +152,9 @@ export function defineSite(params: SiteParams): Site {
   if (params.brand.name.trim() === '') {
     throw new Error('site.config: brand.name is empty');
   }
+  if (!SHARE_IMAGE.test(params.brand.shareImage)) {
+    throw new Error(`site.config: brand.shareImage "${params.brand.shareImage}" must start with "/"`);
+  }
   if (!HOSTNAME.test(params.domain) || params.domain.startsWith('www.')) {
     throw new Error(
       `site.config: domain "${params.domain}" must be a bare lowercase apex hostname, such as example.com`,
@@ -95,9 +165,10 @@ export function defineSite(params: SiteParams): Site {
       `site.config: worker "${params.worker}" must be lowercase letters, digits and inner hyphens, at most ${63 - PREVIEW_SUFFIX.length} characters`,
     );
   }
-  if (params.analytics.provider === 'cloudflare' && !/^[0-9a-f]{32}$/.test(params.analytics.token)) {
-    throw new Error('site.config: analytics.token must be the 32-character Cloudflare Web Analytics token');
+  if (params.robots !== 'default' && params.robots !== 'block-ai-training') {
+    throw new Error(`site.config: robots "${String(params.robots)}" must be "default" or "block-ai-training"`);
   }
+  checkBusiness(params.business);
   return {
     ...params,
     ...parseLanguages(params.languages),

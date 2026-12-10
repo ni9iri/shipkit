@@ -19,9 +19,12 @@ Both deploy workflows start with a `credentials` job. When the `CLOUDFLARE_API_T
 
 1. **Zone.** Add the domain to the Cloudflare account that will host the Workers, and point the registrar's nameservers at Cloudflare. Wait for the zone to show Active.
 2. **API token.** In that account, create an API token from the "Edit Cloudflare Workers" template. Scope it to the one account and to the Project's zone.
-3. **Secrets.** In the GitHub repository, under Settings → Secrets and variables → Actions, add:
-   - `CLOUDFLARE_API_TOKEN`: the token from step 2;
-   - `CLOUDFLARE_ACCOUNT_ID`: the account ID from the Cloudflare dashboard.
+3. **Secrets and variables.** In the GitHub repository, under Settings → Secrets and variables → Actions:
+   - Secrets:
+     - `CLOUDFLARE_API_TOKEN`: the token from step 2;
+     - `CLOUDFLARE_ACCOUNT_ID`: the account ID from the Cloudflare dashboard.
+   - Variables (optional):
+     - `PUBLIC_CF_ANALYTICS_TOKEN`: 32-character lowercase hex Cloudflare Web Analytics token. Used only by `deploy.yml` for production builds; previews and CI stay without it.
 4. **Preview Worker.** Version uploads need an existing Worker. Create the preview Worker once from a checkout of `main`:
 
    ```sh
