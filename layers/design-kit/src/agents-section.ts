@@ -23,7 +23,7 @@ export function renderUiSection(decision: Decision, entries: readonly CatalogEnt
     '',
     ...entries.map((entry) => `- [${entry.name}](${entry.link}) (${entry.kind}): ${entry.purpose}`),
     '',
-    'Add no other UI library. Changing the stack takes a new UI ADR.',
+    'Add no other UI library. Changing the stack takes `design-kit apply --redesign`, which writes a new UI ADR.',
     '',
     END,
   ].join('\n');

@@ -8,13 +8,14 @@ import { type Command, parseOptions, SHARED_HELP, sharedContext } from '../cli.t
 import { CheckError, UsageError } from '../errors.ts';
 import { type FileResult, type FileWrite, openProject, writeProject } from '../project.ts';
 import type { Decision } from '../rules.ts';
-import { differentDecisionError, readAdrs, renderUiAdr, sameDecision, uiAdrPath } from '../ui-adr.ts';
+import { planUiAdr, readAdrs, renderUiAdr } from '../ui-adr.ts';
 import { DECISION_HELP, DECISION_OPTIONS, decideFromOptions } from './decide.ts';
 
 const OPTIONS = {
   ...DECISION_OPTIONS,
   project: { type: 'string' },
   brand: { type: 'string' },
+  redesign: { type: 'boolean' },
 } as const;
 
 const SHIPKIT_DIR = fileURLToPath(new URL('../..', import.meta.url));
@@ -65,8 +66,12 @@ export const applyCommand: Command = {
 Decide the UI stack, then write it into the Project: a UI ADR in docs/adr/
 numbered after the existing ADRs, the Brand contract tokens from each
 Adapter the decision runs (tailwind-theme writes src/styles/brand.css), and
-a UI section in AGENTS.md between shipkit-ui markers. Running it again with the same decision changes nothing.
-Every input is checked before any file is written.
+a UI section in AGENTS.md between shipkit-ui markers. Every input is checked
+before any file is written, and running it again changes nothing.
+
+A Project whose UI ADR records a different decision needs --redesign. It
+writes a new UI ADR, marks the old one replaced by it, and regenerates the
+token files and the AGENTS.md section. It touches no other file.
 
 The UI ADR records the ShipKit commit from SHIPKIT_COMMIT, or else from
 git rev-parse HEAD in the ShipKit checkout.
@@ -74,6 +79,7 @@ git rev-parse HEAD in the ShipKit checkout.
 Options:
   --project <dir>      Project directory to write into (required)
   --brand <path>       Brand contract JSON (required when the decision runs an Adapter)
+  --redesign           Replace the current UI ADR with a new one
 ${DECISION_HELP}
 
 ${SHARED_HELP}`,
@@ -86,14 +92,21 @@ ${SHARED_HELP}`,
     const entries = usedEntries(decision, catalog);
     const tokens = await tokenWrites(decision, values.brand);
 
-    const adrs = await readAdrs(project);
-    const adr = renderUiAdr({ number: adrs.highest + 1, input, decision, entries, commit, today: context.today });
-    const kept = adrs.current;
-    if (kept !== undefined && !sameDecision(kept, adr)) throw differentDecisionError(kept);
-    const adrNumber = kept?.number ?? adrs.highest + 1;
-    const writes: FileWrite[] = [{ path: uiAdrPath(adrNumber), content: kept?.text ?? adr }, ...tokens];
-    const section = renderUiSection(decision, entries, adrNumber);
-    writes.push({ path: AGENTS_PATH, content: withUiSection(await project.read(AGENTS_PATH), section) });
+    const tokensChanged = (
+      await Promise.all(tokens.map(async ({ path, content }) => (await project.read(path)) !== content))
+    ).some(Boolean);
+
+    const adr = planUiAdr(
+      await readAdrs(project),
+      (number, replaces) => renderUiAdr({ number, replaces, input, decision, entries, commit, today: context.today }),
+      { redesign: values.redesign ?? false, tokensChanged },
+    );
+    const section = renderUiSection(decision, entries, adr.number);
+    const writes: FileWrite[] = [
+      ...adr.writes,
+      ...tokens,
+      { path: AGENTS_PATH, content: withUiSection(await project.read(AGENTS_PATH), section) },
+    ];
 
     const results = await writeProject(project, writes);
     console.log(context.json ? JSON.stringify({ decision, files: results }, null, 2) : formatResults(results));

@@ -38,9 +38,13 @@ Every command takes `--catalog <path>` (default: `catalog.md` here), `--today <Y
 
 `apply` takes the `decide` flags plus `--project <dir>`, and `--brand <path>` when the decision runs an Adapter. It checks every input and reads the Project before it writes anything, so a failure leaves the Project untouched. Running it again with the same decision gives the same tree.
 
-- `docs/adr/NNNN-ui-stack.md`, the UI ADR, numbered after the Project's highest ADR (`0001` when there are none). It records the inputs, the stack and Adapter per surface, the reason, the Catalog entries used with their status, and the ShipKit commit: `SHIPKIT_COMMIT` when set, else `git rev-parse HEAD` in this checkout. When the Project already has a UI ADR with the same decision, `apply` leaves it alone; when the decision differs, `apply` refuses.
+- `docs/adr/NNNN-ui-stack.md`, the UI ADR, numbered after the Project's highest ADR (`0001` when there are none). It records the inputs, the stack and Adapter per surface, the reason, the Catalog entries used with their status, and the ShipKit commit: `SHIPKIT_COMMIT` when set, else `git rev-parse HEAD` in this checkout. When the Project already has a UI ADR with the same decision, `apply` leaves it alone; when the decision differs, `apply` refuses and points at `--redesign`.
 - The token file of each Adapter the decision runs, generated from the Brand contract. A rerun with a changed contract rewrites only this file.
 - A UI section in `AGENTS.md` between `<!-- BEGIN:shipkit-ui -->` and `<!-- END:shipkit-ui -->`, naming the chosen tools with their Catalog links and pointing at the UI ADR. A rerun replaces only the text between the markers. With no `AGENTS.md`, `apply` creates one holding only the section; with no markers, it appends the section.
+
+### Redesign
+
+`apply --redesign` is for a live site taking a new brand or a new stack. It writes a new UI ADR that says which one it replaces, changes the previous UI ADR's `Status:` line to `Status: replaced by [UI ADR NNNN](NNNN-ui-stack.md)`, regenerates the token files from the given Brand contract and the `AGENTS.md` section. No other file changes. When the decision and the tokens already match the current UI ADR, it changes nothing, so a rerun is safe. That also means a brand change applied first without `--redesign` leaves no new UI ADR for a later redesign to write, so run a brand change with `--redesign`. On a Project with no UI ADR it is a normal `apply`.
 
 ## Brand contract
 
