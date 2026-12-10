@@ -73,6 +73,19 @@ describe('apply --redesign', () => {
     expect(after['AGENTS.md']).toContain('[UI ADR 0004](docs/adr/0004-ui-stack.md)');
   });
 
+  it('records a brand change that plain apply refused', () => {
+    const project = liveSite();
+    const brand = redBrand(project);
+
+    expect(apply(project, ['--brand', brand]).code).toBe(1);
+    const result = apply(project, ['--brand', brand, '--redesign']);
+
+    expect(result.code).toBe(0);
+    const after = readTree(project);
+    expect(after['docs/adr/0004-ui-stack.md']).toContain('This redesign replaces [UI ADR 0002](0002-ui-stack.md).');
+    expect(after['src/styles/brand.css']).toContain('--color-primary: #dc2626;');
+  });
+
   it('changes nothing when run again', () => {
     const project = liveSite();
     const brand = redBrand(project);

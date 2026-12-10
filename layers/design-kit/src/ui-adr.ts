@@ -23,6 +23,8 @@ export type UiAdrInput = {
 
 export type AdrPlan = { number: number; writes: FileWrite[] };
 
+export type TokenState = 'unchanged' | 'missing' | 'changed';
+
 const ADR_FILE = /^(\d+)-.+\.md$/;
 const UI_ADR_FILE = /^(\d+)-ui-stack\.md$/;
 
@@ -65,19 +67,25 @@ function markReplaced(existing: UiAdr, number: number): string {
 export function planUiAdr(
   adrs: AdrState,
   render: (number: number, replaces?: number) => string,
-  { redesign, tokensChanged }: { redesign: boolean; tokensChanged: boolean },
+  { redesign, tokens }: { redesign: boolean; tokens: TokenState },
 ): AdrPlan {
   const next = adrs.highest + 1;
   const current = adrs.current;
   if (current === undefined) return { number: next, writes: [{ path: uiAdrPath(next), content: render(next) }] };
-  if (sameDecision(current, render(next)) && !(redesign && tokensChanged)) {
-    return { number: current.number, writes: [{ path: current.path, content: current.text }] };
-  }
+  const same = sameDecision(current, render(next));
+  const keep = { number: current.number, writes: [{ path: current.path, content: current.text }] };
   if (!redesign) {
-    throw new CheckError(
-      `${current.path} already records a different UI decision. Rerun with --redesign to replace it. Nothing was written.`,
-    );
+    if (!same) {
+      throw new CheckError(
+        `${current.path} already records a different UI decision. Rerun with --redesign to replace it. Nothing was written.`,
+      );
+    }
+    if (tokens === 'changed') {
+      throw new CheckError('The Brand contract changed. Rerun with --redesign so a new UI ADR records it. Nothing was written.');
+    }
+    return keep;
   }
+  if (same && tokens === 'unchanged') return keep;
   return {
     number: next,
     writes: [

@@ -19,10 +19,14 @@ export function renderUiSection(decision: Decision, entries: readonly CatalogEnt
     '',
     ...decision.surfaces.map(surfaceLine),
     '',
-    'Build UI with these tools, and read their docs before using one:',
-    '',
-    ...entries.map((entry) => `- [${entry.name}](${entry.link}) (${entry.kind}): ${entry.purpose}`),
-    '',
+    ...(entries.length === 0
+      ? []
+      : [
+          'Build UI with these tools, and read their docs before using one:',
+          '',
+          ...entries.map((entry) => `- [${entry.name}](${entry.link}) (${entry.kind}): ${entry.purpose}`),
+          '',
+        ]),
     'Add no other UI library. Changing the stack takes `design-kit apply --redesign`, which writes a new UI ADR.',
     '',
     END,
@@ -32,7 +36,7 @@ export function renderUiSection(decision: Decision, entries: readonly CatalogEnt
 function surfaceLine({ surface, stack, adapter }: SurfaceDecision): string {
   const output = tokenFile(adapter);
   if (output === undefined) return `- **${surface}**: ${stack}.`;
-  return `- **${surface}**: ${stack}. Tokens: \`${output}\`, generated from the Brand contract by the \`${adapter}\` Adapter. Change the contract and rerun \`design-kit apply\`; edits to the file are overwritten.`;
+  return `- **${surface}**: ${stack}. Tokens: \`${output}\`, generated from the Brand contract by the \`${adapter}\` Adapter. Change the contract and run \`design-kit apply --redesign\`; edits to the file are overwritten.`;
 }
 
 const count = (text: string, marker: string) => text.split(marker).length - 1;

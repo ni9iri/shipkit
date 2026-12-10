@@ -8,7 +8,7 @@ import { type Command, parseOptions, SHARED_HELP, sharedContext } from '../cli.t
 import { CheckError, UsageError } from '../errors.ts';
 import { type FileResult, type FileWrite, openProject, writeProject } from '../project.ts';
 import type { Decision } from '../rules.ts';
-import { planUiAdr, readAdrs, renderUiAdr } from '../ui-adr.ts';
+import { planUiAdr, readAdrs, renderUiAdr, type TokenState } from '../ui-adr.ts';
 import { DECISION_HELP, DECISION_OPTIONS, decideFromOptions } from './decide.ts';
 
 const OPTIONS = {
@@ -69,7 +69,8 @@ Adapter the decision runs (tailwind-theme writes src/styles/brand.css), and
 a UI section in AGENTS.md between shipkit-ui markers. Every input is checked
 before any file is written, and running it again changes nothing.
 
-A Project whose UI ADR records a different decision needs --redesign. It
+A Project whose UI ADR records a different decision, or whose token files
+a changed Brand contract would rewrite, needs --redesign. It
 writes a new UI ADR, marks the old one replaced by it, and regenerates the
 token files and the AGENTS.md section. It touches no other file.
 
@@ -92,14 +93,19 @@ ${SHARED_HELP}`,
     const entries = usedEntries(decision, catalog);
     const tokens = await tokenWrites(decision, values.brand);
 
-    const tokensChanged = (
-      await Promise.all(tokens.map(async ({ path, content }) => (await project.read(path)) !== content))
-    ).some(Boolean);
+    const states = await Promise.all(
+      tokens.map(async ({ path, content }): Promise<TokenState> => {
+        const existing = await project.read(path);
+        if (existing === undefined) return 'missing';
+        return existing === content ? 'unchanged' : 'changed';
+      }),
+    );
+    const tokenState = states.includes('changed') ? 'changed' : states.includes('missing') ? 'missing' : 'unchanged';
 
     const adr = planUiAdr(
       await readAdrs(project),
       (number, replaces) => renderUiAdr({ number, replaces, input, decision, entries, commit, today: context.today }),
-      { redesign: values.redesign ?? false, tokensChanged },
+      { redesign: values.redesign ?? false, tokens: tokenState },
     );
     const section = renderUiSection(decision, entries, adr.number);
     const writes: FileWrite[] = [
