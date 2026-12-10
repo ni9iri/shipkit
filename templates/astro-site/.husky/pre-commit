@@ -1,0 +1,2 @@
+# Lint and format check on the staged files. `npm run format` fixes what it reports.
+npx biome check --staged --no-errors-on-unmatched

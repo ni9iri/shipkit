@@ -1,0 +1,89 @@
+---
+import '../styles/global.css';
+import { useTranslations } from '../i18n/index.ts';
+import { analyticsToken } from '../lib/env.ts';
+import type { Locale } from '../lib/site.ts';
+import { pageUrl, structuredData } from '../seo.ts';
+import site from '../site.config.ts';
+import JsonLd from './JsonLd.astro';
+import LanguageSwitch from './LanguageSwitch.astro';
+
+type Props = { locale: Locale; title: string } & (
+  | { noindex: true }
+  | { noindex?: false; description: string; route: string }
+);
+
+const { locale, title } = Astro.props;
+const t = useTranslations(locale);
+const buildSha = import.meta.env.BUILD_SHA;
+const cfToken = analyticsToken();
+
+const page = Astro.props.noindex ? undefined : Astro.props;
+const seo = page && {
+  description: page.description,
+  canonical: pageUrl(site, locale, page.route),
+  shareImage: new URL(site.brand.shareImage, site.url).href,
+  alternates: site.languages.locales.map((other) => ({
+    lang: other.lang,
+    href: pageUrl(site, other, page.route),
+  })),
+  xDefault: pageUrl(site, site.defaultLocale, page.route),
+};
+---
+
+<!doctype html>
+<html lang={locale.lang} dir={locale.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {Astro.props.noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+    {
+      seo && (
+        <>
+          <meta name="description" content={seo.description} />
+          <link rel="canonical" href={seo.canonical} />
+          <link rel="sitemap" href="/sitemap-index.xml" />
+          {seo.alternates.map((alt) => (
+            <link rel="alternate" hreflang={alt.lang} href={alt.href} />
+          ))}
+          <link rel="alternate" hreflang="x-default" href={seo.xDefault} />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content={site.brand.name} />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={seo.description} />
+          <meta property="og:url" content={seo.canonical} />
+          <meta property="og:locale" content={locale.ogLocale} />
+          {site.languages.locales.filter((other) => other !== locale).map((other) => (
+            <meta property="og:locale:alternate" content={other.ogLocale} />
+          ))}
+          <meta property="og:image" content={seo.shareImage} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content={site.brand.name} />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content={title} />
+          <meta name="twitter:description" content={seo.description} />
+          <meta name="twitter:image" content={seo.shareImage} />
+          <JsonLd data={structuredData(site, locale, { url: seo.canonical, title, description: seo.description })} />
+        </>
+      )
+    }
+    {buildSha && <meta name="build" content={buildSha} />}
+    {
+      cfToken && (
+        <script
+          is:inline
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: cfToken })}
+        />
+      )
+    }
+  </head>
+  <body>
+    <LanguageSwitch locale={locale} label={t.languageSwitch.label} />
+    <slot />
+  </body>
+</html>

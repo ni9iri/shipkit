@@ -1,0 +1,6 @@
+# Husky sets core.hooksPath for this repository, which hides a global pre-push hook.
+# Run the global one when the machine has it, so its guards still apply.
+global_hooks_path="$(git config --global --path --get core.hooksPath 2>/dev/null || true)"
+if [ -n "$global_hooks_path" ] && [ -x "$global_hooks_path/pre-push" ]; then
+  exec "$global_hooks_path/pre-push" "$@"
+fi

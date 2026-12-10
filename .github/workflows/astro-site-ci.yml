@@ -1,0 +1,42 @@
+# Generated from templates/astro-site/.github/workflows/ci.yml by .github/scripts/astro-site-workflows.mjs.
+# Edit the template copy and rerun the script.
+name: Astro site CI
+
+on:
+  pull_request:
+    paths:
+      - templates/astro-site/**
+      - .github/workflows/astro-site-*.yml
+  push:
+    branches: [main]
+    paths:
+      - templates/astro-site/**
+      - .github/workflows/astro-site-*.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: astro-site-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: templates/astro-site
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: templates/astro-site/package-lock.json
+      - run: npm ci
+      - name: Install the Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Verify (the same script as local; see the verify script in package.json)
+        run: npm run verify
