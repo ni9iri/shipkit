@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import site from '../src/site.config.ts';
 import type { Site } from '../src/lib/site.ts';
+import site from '../src/site.config.ts';
 
 const COMPATIBILITY_DATE = '2026-11-01';
 
@@ -13,6 +13,7 @@ export function renderWranglerConfig(site: Site): string {
     assets: {
       directory: './dist',
       html_handling: 'auto-trailing-slash',
+      not_found_handling: '404-page',
     },
     workers_dev: true,
     preview_urls: true,
@@ -46,7 +47,9 @@ if (process.argv.includes('--check')) {
     actual = readFileSync(path, 'utf8');
   } catch {}
   if (actual !== expected) {
-    console.error('wrangler.jsonc is out of date with src/site.config.ts. Run `npm run wrangler:config` and commit the result.');
+    console.error(
+      'wrangler.jsonc is out of date with src/site.config.ts. Run `npm run wrangler:config` and commit the result.',
+    );
     process.exit(1);
   }
 } else {

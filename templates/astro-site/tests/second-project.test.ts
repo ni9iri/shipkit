@@ -19,13 +19,15 @@ function files(root: string, dir = root): string[] {
 
 function changedFiles(a: string, b: string): string[] {
   const all = new Set([...files(a), ...files(b)]);
-  return [...all].filter((file) => {
-    try {
-      return !readFileSync(join(a, file)).equals(readFileSync(join(b, file)));
-    } catch {
-      return true;
-    }
-  }).sort();
+  return [...all]
+    .filter((file) => {
+      try {
+        return !readFileSync(join(a, file)).equals(readFileSync(join(b, file)));
+      } catch {
+        return true;
+      }
+    })
+    .sort();
 }
 
 function run(cwd: string, command: string, args: string[]): string {
@@ -53,7 +55,9 @@ describe('a second Project, configured only through src/site.config.ts', () => {
     expect(changed).toEqual(['src/site.config.ts']);
   });
 
-  it('builds, typechecks and passes both wrangler dry-runs for the new brand, domain and Worker', { timeout: 180_000 }, () => {
+  it('builds, typechecks and passes both wrangler dry-runs for the new brand, domain and Worker', {
+    timeout: 180_000,
+  }, () => {
     run(project, 'npm', ['run', 'build']);
     run(project, 'npm', ['run', 'check']);
     run(project, 'npm', ['run', 'deploy:dry-run']);
