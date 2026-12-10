@@ -52,7 +52,8 @@ function parseRow(cells: string[]): CatalogEntry | string[] {
   const status = member(STATUSES, statusText);
   if (status === undefined) problems.push(`unknown status "${statusText}"; expected one of ${STATUSES.join(', ')}`);
   const lastReviewed = parseIsoDate(reviewedText);
-  if (lastReviewed === undefined) problems.push(`last_reviewed "${reviewedText}" is not a YYYY-MM-DD date`);
+  if (reviewedText === '') problems.push('missing last_reviewed');
+  else if (lastReviewed === undefined) problems.push(`last_reviewed "${reviewedText}" is not a YYYY-MM-DD date`);
 
   if (problems.length > 0 || kind === undefined || status === undefined || lastReviewed === undefined) return problems;
   return { name, kind, status, purpose, link, license, lastReviewed };
