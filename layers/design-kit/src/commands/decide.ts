@@ -43,7 +43,7 @@ Print the UI stack decision: for each surface, the stack, the Adapter that
 turns the Brand contract into its tokens, and the Catalog entries it uses.
 
 Options:
-  --template <t>       ${TEMPLATES.join(' | ')}
+  --template <t>       ${TEMPLATES.join(' | ')} (none: a server-rendered tool with no framework)
   --surface <s>        ${SURFACES.join(' | ')}
   --look <l>           ${LOOKS.join(' | ')}
   --admin <a>          ${ADMINS.join(' | ')} (default: none)
