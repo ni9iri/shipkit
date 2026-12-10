@@ -65,8 +65,8 @@ export const applyCommand: Command = {
 
 Decide the UI stack, then write it into the Project: a UI ADR in docs/adr/
 numbered after the existing ADRs, the Brand contract tokens from each
-Adapter the decision runs (tailwind-theme writes src/styles/brand.css), and
-a UI section in AGENTS.md between shipkit-ui markers. Every input is checked
+Adapter the decision runs (tailwind-theme writes src/styles/brand.css,
+plain-css writes public/brand.css), and a UI section in AGENTS.md between shipkit-ui markers. Every input is checked
 before any file is written, and running it again changes nothing.
 
 A Project whose UI ADR records a different decision, or whose token files
