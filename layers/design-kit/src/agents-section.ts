@@ -1,6 +1,7 @@
+import { tokenFile } from './adapters/registry.ts';
 import type { CatalogEntry } from './catalog.ts';
 import { CheckError } from './errors.ts';
-import type { Decision } from './rules.ts';
+import type { Decision, SurfaceDecision } from './rules.ts';
 import { adrId, uiAdrPath } from './ui-adr.ts';
 
 export const AGENTS_PATH = 'AGENTS.md';
@@ -16,7 +17,7 @@ export function renderUiSection(decision: Decision, entries: readonly CatalogEnt
     '',
     `The ShipKit design kit writes this section and \`design-kit apply\` replaces it. The decision and its reason are in [UI ADR ${adrId(adrNumber)}](${uiAdrPath(adrNumber)}).`,
     '',
-    ...decision.surfaces.map((surface) => `- **${surface.surface}**: ${surface.stack}.`),
+    ...decision.surfaces.map(surfaceLine),
     '',
     'Build UI with these tools, and read their docs before using one:',
     '',
@@ -26,6 +27,12 @@ export function renderUiSection(decision: Decision, entries: readonly CatalogEnt
     '',
     END,
   ].join('\n');
+}
+
+function surfaceLine({ surface, stack, adapter }: SurfaceDecision): string {
+  const output = tokenFile(adapter);
+  if (output === undefined) return `- **${surface}**: ${stack}.`;
+  return `- **${surface}**: ${stack}. Tokens: \`${output}\`, generated from the Brand contract by the \`${adapter}\` Adapter. Change the contract and rerun \`design-kit apply\`; edits to the file are overwritten.`;
 }
 
 const count = (text: string, marker: string) => text.split(marker).length - 1;
