@@ -48,5 +48,8 @@ describe('a second Project, configured only through src/site.config.ts', () => {
     const generatedFiles = changedFiles(template, project);
     console.log(`Files that differ after the build: ${generatedFiles.join(', ')}`);
     expect(generatedFiles).toEqual(['src/site.config.ts', 'wrangler.jsonc']);
+
+    run(project, 'npm', ['run', 'build'], { SITE_ENV: 'preview' });
+    expect(readFileSync(join(project, 'dist/robots.txt'), 'utf8')).toBe('User-agent: *\nDisallow: /\n');
   });
 });
