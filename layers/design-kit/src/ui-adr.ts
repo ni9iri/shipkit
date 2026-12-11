@@ -26,11 +26,15 @@ export type UiAdrInput = {
 
 export type AdrPlan = { number: number; writes: FileWrite[]; replaced: boolean };
 
-export type TokenState = 'unchanged' | 'missing' | 'changed';
+// reworded: the token file differs from what the contract generates only in its generated header comment.
+export type TokenState = 'unchanged' | 'reworded' | 'missing' | 'changed';
 
 const ADR_FILE = /^(\d+)-.+\.md$/;
 const UI_ADR_FILE = /^(\d+)-ui-stack\.md$/;
 const BRAND_HASH_LINE = /^- Hash: `(sha256:[0-9a-f]{64})`$/m;
+const BRAND_HEADING = /^## Brand$/m;
+const BRAND_SECTION = /\n## Brand\n[\s\S]*?(?=\n## Source\n)/;
+const SOURCE_HEADING = '\n## Source\n';
 
 export const adrId = (number: number) => String(number).padStart(4, '0');
 
@@ -62,6 +66,14 @@ function sameDecision(existing: UiAdr, rendered: string): boolean {
   return decisionSection(existing.text) === decisionSection(rendered);
 }
 
+// Adds the rendered ADR's Brand section to a UI ADR written before the design kit recorded the contract hash.
+function withBrandSection(existing: UiAdr, rendered: string): string {
+  const section = BRAND_SECTION.exec(rendered)?.[0];
+  const at = existing.text.indexOf(SOURCE_HEADING);
+  if (section === undefined || at === -1) return existing.text;
+  return existing.text.slice(0, at) + section + existing.text.slice(at);
+}
+
 const adrLink = (number: number) => `[UI ADR ${adrId(number)}](${adrId(number)}-ui-stack.md)`;
 
 function markReplaced(existing: UiAdr, number: number): string {
@@ -82,11 +94,20 @@ export function planUiAdr(
   if (current === undefined) {
     return { number: next, writes: [{ path: uiAdrPath(next), content: render(next) }], replaced: false };
   }
-  const same = sameDecision(current, render(next));
+  const rendered = render(next);
+  const same = sameDecision(current, rendered);
   const recordedHash = readBrandHash(current.text);
-  const brandChanged =
-    recordedHash !== undefined ? recordedHash !== brandHash : brandHash !== undefined && tokens === 'changed';
-  const keep: AdrPlan = { number: current.number, writes: [{ path: current.path, content: current.text }], replaced: false };
+  if (recordedHash === undefined && BRAND_HEADING.test(current.text)) {
+    throw new CheckError(
+      `${current.path} has a Brand section without a valid "- Hash:" line. Fix or remove that section by hand. Nothing was written.`,
+    );
+  }
+  const legacy = recordedHash === undefined && brandHash !== undefined;
+  const brandChanged = recordedHash !== undefined ? recordedHash !== brandHash : legacy && tokens === 'changed';
+  // A legacy UI ADR gains the hash once its tokens show the contract is the one it recorded.
+  const migrate = legacy && (tokens === 'unchanged' || tokens === 'reworded');
+  const keepText = migrate ? withBrandSection(current, rendered) : current.text;
+  const keep: AdrPlan = { number: current.number, writes: [{ path: current.path, content: keepText }], replaced: false };
   if (!redesign) {
     if (!same) {
       throw new CheckError(

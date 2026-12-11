@@ -211,18 +211,65 @@ describe('apply --redesign', () => {
     expect(readTree(project)['src/styles/brand.css']).toBe(expectedCss);
   });
 
-  it('falls back to token-file comparison on a legacy UI ADR that has no contract hash', () => {
+  function legacySite(): { project: string; adrPath: string } {
     const project = liveSite();
     const adrPath = join(project, 'docs/adr/0002-ui-stack.md');
     const legacyAdr = readFileSync(adrPath, 'utf8').replace(/\n## Brand\n[\s\S]*?(?=\n## Source\n)/, '');
     writeFileSync(adrPath, legacyAdr);
+    return { project, adrPath };
+  }
 
-    const same = apply(project, ['--brand', EXAMPLE_BRAND]);
-    expect(same.code).toBe(0);
-    expect(same.stdout).toMatch(/^unchanged +docs\/adr\/0002-ui-stack\.md$/m);
+  it('records the contract hash in a legacy UI ADR when its tokens match, then changes nothing', () => {
+    const { project, adrPath } = legacySite();
 
-    const changed = apply(project, ['--brand', redBrand(project)]);
+    const first = apply(project, ['--brand', EXAMPLE_BRAND]);
+    expect(first.code).toBe(0);
+    expect(first.stdout).toMatch(/^updated +docs\/adr\/0002-ui-stack\.md$/m);
+    const adr = readFileSync(adrPath, 'utf8');
+    expect(adr).toMatch(/\n## Brand\n\n- Name: Example Studio\n- Hash: `sha256:[0-9a-f]{64}`\n\n## Source\n/);
+    expect(adr).toMatch(/^Status: accepted$/m);
+    expect(readTree(project)['docs/adr/0004-ui-stack.md']).toBeUndefined();
+
+    const second = apply(project, ['--brand', EXAMPLE_BRAND]);
+    expect(second.code).toBe(0);
+    expect(second.stdout).not.toMatch(/^(created|updated|restored) /m);
+  });
+
+  it('restores a token file whose only difference is the generated header comment on a legacy UI ADR', () => {
+    const { project, adrPath } = legacySite();
+    const expectedCss = readTree(project)['src/styles/brand.css'] ?? '';
+    writeFileSync(join(project, 'src/styles/brand.css'), expectedCss.replace(/^\/\*.*\*\//, '/* Older generator wording. */'));
+
+    const result = apply(project, ['--brand', EXAMPLE_BRAND]);
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('restored   src/styles/brand.css (differs from what this contract generates)');
+    expect(readTree(project)['src/styles/brand.css']).toBe(expectedCss);
+    expect(readFileSync(adrPath, 'utf8')).toMatch(/^- Hash: `sha256:[0-9a-f]{64}`$/m);
+  });
+
+  it('refuses a changed Brand contract on a legacy UI ADR, writing nothing', () => {
+    const { project } = legacySite();
+    const brand = redBrand(project);
+    const before = readTree(project);
+
+    const changed = apply(project, ['--brand', brand]);
+
     expect(changed.code).toBe(1);
     expect(changed.stderr).toContain('The Brand contract changed. Rerun with --redesign');
+    expect(readTree(project)).toEqual(before);
+  });
+
+  it('refuses a UI ADR whose Brand section has a malformed hash line, writing nothing', () => {
+    const project = liveSite();
+    const adrPath = join(project, 'docs/adr/0002-ui-stack.md');
+    writeFileSync(adrPath, readFileSync(adrPath, 'utf8').replace(/- Hash: `sha256:[0-9a-f]{64}`/, '- Hash: `sha256:ABC`'));
+    const before = readTree(project);
+
+    const result = apply(project, ['--brand', EXAMPLE_BRAND]);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('docs/adr/0002-ui-stack.md has a Brand section without a valid "- Hash:" line');
+    expect(readTree(project)).toEqual(before);
   });
 });

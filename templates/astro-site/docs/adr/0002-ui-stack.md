@@ -34,6 +34,11 @@ Catalog entries used:
 - The UI section in `AGENTS.md` names these tools for agents, and `design-kit apply` keeps it current.
 - Changing the stack or the brand takes `design-kit apply --redesign`, which writes a new UI ADR that replaces this one.
 
+## Brand
+
+- Name: Example Studio
+- Hash: `sha256:26f38e3f8e0239434b967ef18904c340488e75cbba6c69bb792b3a0f3958495b`
+
 ## Source
 
 The design kit came from ShipKit commit `ee0399074e539d2fe2ed7f0253de39689d059404`.

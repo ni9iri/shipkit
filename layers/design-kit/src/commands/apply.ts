@@ -38,6 +38,9 @@ function usedEntries(decision: Decision, catalog: Catalog): CatalogEntry[] {
   return catalog.filter((entry) => names.has(entry.name));
 }
 
+// Token files open with one generated /* ... */ comment line; its wording can change between design kit versions.
+const withoutHeader = (css: string) => css.replace(/^\/\*.*\*\/\n/, '');
+
 type TokenPlan = { brand: BrandRecord | undefined; writes: FileWrite[] };
 
 async function tokenWrites(decision: Decision, brandPath: string | undefined): Promise<TokenPlan> {
@@ -111,10 +114,10 @@ ${SHARED_HELP}`,
         if (existing === undefined) return 'missing';
         if (existing === content) return 'unchanged';
         driftedTokens.add(path);
-        return 'changed';
+        return withoutHeader(existing) === withoutHeader(content) ? 'reworded' : 'changed';
       }),
     );
-    const tokenState = states.includes('changed') ? 'changed' : states.includes('missing') ? 'missing' : 'unchanged';
+    const tokenState = (['changed', 'missing', 'reworded'] as const).find((state) => states.includes(state)) ?? 'unchanged';
 
     const adrs = await readAdrs(project);
     const adr = planUiAdr(
