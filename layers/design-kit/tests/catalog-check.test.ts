@@ -13,12 +13,12 @@ function checkCatalog(rows: string[], today: string, ...extra: string[]) {
 
 describe('catalog check on a valid Catalog', () => {
   it('passes the bundled Catalog', () => {
-    const result = runCli(['catalog', 'check', '--today', '2026-12-01']);
+    const result = runCli(['catalog', 'check', '--today', '2026-12-15']);
 
     expect(result.code).toBe(0);
     expect(result.stderr).toBe('');
     expect(result.stdout).toContain('9 entries, valid.');
-    expect(result.stdout).toContain('No adopted or trial entry was reviewed more than 90 days before 2026-12-01.');
+    expect(result.stdout).toContain('No adopted or trial entry was reviewed more than 90 days before 2026-12-15.');
   });
 
   it('reports adopted and trial entries reviewed more than 90 days ago as stale and still exits 0', () => {
