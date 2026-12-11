@@ -1,14 +1,15 @@
 import { execFileSync } from 'node:child_process';
+import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BRAND_ADAPTERS } from '../adapters/registry.ts';
 import { AGENTS_PATH, renderUiSection, withUiSection } from '../agents-section.ts';
-import { BrandError, brandHash, loadBrand } from '../brand.ts';
+import { BrandError, brandHash, brandTokens, loadBrand } from '../brand.ts';
 import type { Catalog, CatalogEntry } from '../catalog.ts';
 import { type Command, parseOptions, SHARED_HELP, sharedContext } from '../cli.ts';
 import { CheckError, UsageError } from '../errors.ts';
-import { type FileResult, type FileWrite, openProject, writeProject } from '../project.ts';
+import { type FileResult, type FileWrite, openProject, type Project, writeProject } from '../project.ts';
 import type { Decision } from '../rules.ts';
-import { type BrandRecord, planUiAdr, readAdrs, renderUiAdr, type TokenState } from '../ui-adr.ts';
+import { type BrandRecord, planUiAdr, readAdrs, readBrandSnapshot, renderUiAdr, type TokenState } from '../ui-adr.ts';
 import { DECISION_HELP, DECISION_OPTIONS, decideFromOptions } from './decide.ts';
 
 const OPTIONS = {
@@ -40,28 +41,49 @@ function usedEntries(decision: Decision, catalog: Catalog): CatalogEntry[] {
 
 // Token files open with one generated /* ... */ comment line; its wording can change between design kit versions.
 const withoutHeader = (css: string) => css.replace(/^\/\*.*\*\/\n/, '');
+const DEFAULT_BRAND_FILE = 'brand.json';
 
 type TokenPlan = { brand: BrandRecord | undefined; writes: FileWrite[] };
 
-async function tokenWrites(decision: Decision, brandPath: string | undefined): Promise<TokenPlan> {
+function recordedContractPath(projectDir: string, brandPath: string): string {
+  const rel = relative(resolve(projectDir), resolve(brandPath));
+  if (rel !== '' && !rel.startsWith('..') && !rel.startsWith(sep)) {
+    return rel.split(sep).join('/');
+  }
+  return `${basename(brandPath)} (outside project)`;
+}
+
+async function resolveBrandPath(project: Project, explicit: string | undefined, adapters: readonly string[]): Promise<string> {
+  if (explicit !== undefined) return explicit;
+  const fallback = await project.read(DEFAULT_BRAND_FILE);
+  if (fallback !== undefined) return join(project.dir, DEFAULT_BRAND_FILE);
+  throw new UsageError(
+    `Missing --brand: the decision runs the ${adapters.join(', ')} Adapter, which needs a Brand contract (pass --brand <path> or place ${DEFAULT_BRAND_FILE} at the Project root).`,
+  );
+}
+
+async function tokenWrites(project: Project, decision: Decision, brandPath: string | undefined): Promise<TokenPlan> {
   const adapters = [...new Set(decision.surfaces.flatMap((surface) => surface.adapter ?? []))];
   if (adapters.length === 0) {
     if (brandPath !== undefined) throw new UsageError('--brand: the decision runs no Adapter, so it takes no Brand contract.');
     return { brand: undefined, writes: [] };
   }
-  if (brandPath === undefined) {
-    throw new UsageError(`Missing --brand: the decision runs the ${adapters.join(', ')} Adapter, which needs a Brand contract.`);
-  }
-  const brand = await loadBrand(brandPath);
+  const resolvedPath = await resolveBrandPath(project, brandPath, adapters);
+  const brand = await loadBrand(resolvedPath);
   const chosen = adapters.map((name) => {
     const adapter = BRAND_ADAPTERS[name];
     if (adapter === undefined) throw new CheckError(`The decision runs the ${name} Adapter, which is not built yet.`);
     return adapter;
   });
   const problems = chosen.flatMap((adapter) => adapter.problems?.(brand) ?? []);
-  if (problems.length > 0) throw new BrandError(brandPath, problems);
+  if (problems.length > 0) throw new BrandError(resolvedPath, problems);
   return {
-    brand: { name: brand.name, hash: brandHash(brand) },
+    brand: {
+      name: brand.name,
+      contract: recordedContractPath(project.dir, resolvedPath),
+      hash: brandHash(brand),
+      tokens: brandTokens(brand),
+    },
     writes: chosen.map((adapter) => ({ path: adapter.output, content: adapter.render(brand) })),
   };
 }
@@ -93,7 +115,7 @@ git rev-parse HEAD in the ShipKit checkout.
 
 Options:
   --project <dir>      Project directory to write into (required)
-  --brand <path>       Brand contract JSON (required when the decision runs an Adapter)
+  --brand <path>       Brand contract JSON (defaults to <project>/brand.json when an Adapter runs)
   --redesign           Replace the current UI ADR with a new one
 ${DECISION_HELP}
 
@@ -105,7 +127,7 @@ ${SHARED_HELP}`,
     const { input, catalog, decision } = await decideFromOptions(values, context);
     const commit = shipkitCommit();
     const entries = usedEntries(decision, catalog);
-    const { brand, writes: tokens } = await tokenWrites(decision, values.brand);
+    const { brand, writes: tokens } = await tokenWrites(project, decision, values.brand);
 
     const driftedTokens = new Set<string>();
     const states = await Promise.all(
@@ -120,9 +142,11 @@ ${SHARED_HELP}`,
     const tokenState = (['changed', 'missing', 'reworded'] as const).find((state) => states.includes(state)) ?? 'unchanged';
 
     const adrs = await readAdrs(project);
+    const previousBrand = adrs.current === undefined ? undefined : readBrandSnapshot(adrs.current.text);
     const adr = planUiAdr(
       adrs,
-      (number, replaces) => renderUiAdr({ number, replaces, input, decision, entries, brand, commit, today: context.today }),
+      (number, replaces) =>
+        renderUiAdr({ number, replaces, input, decision, entries, brand, previousBrand, commit, today: context.today }),
       { redesign: values.redesign ?? false, tokens: tokenState, brandHash: brand?.hash },
     );
     const section = renderUiSection(decision, entries, adr.number);

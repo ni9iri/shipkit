@@ -46,15 +46,15 @@ Every command takes `--catalog <path>` (default: `catalog.md` here), `--today <Y
 
 ## What `apply` writes
 
-`apply` takes the `decide` flags plus `--project <dir>`, and `--brand <path>` when the decision runs an Adapter. It checks every input and reads the Project before it writes anything, so a failure leaves the Project untouched. Running it again with the same decision gives the same tree.
+`apply` takes the `decide` flags plus `--project <dir>`, and `--brand <path>` when the decision runs an Adapter (defaulting to `<project>/brand.json` if present). It checks every input and reads the Project before it writes anything, so a failure leaves the Project untouched. Running it again with the same decision gives the same tree.
 
-- `docs/adr/NNNN-ui-stack.md`, the UI ADR, numbered after the Project's highest ADR (`0001` when there are none). It records the inputs, the stack and Adapter per surface, the reason, the Catalog entries used with their status, the Brand contract's name and canonical SHA-256 hash (when an Adapter runs), and the ShipKit commit: `SHIPKIT_COMMIT` when set, else `git rev-parse HEAD` in this checkout. When the Project already has a UI ADR with the same decision and contract hash, `apply` leaves it alone; when either differs, `apply` refuses and points at `--redesign`.
+- `docs/adr/NNNN-ui-stack.md`, the UI ADR, numbered after the Project's highest ADR (`0001` when there are none). It records the inputs, the stack and Adapter per surface, the reason, the Catalog entries used with their status, the Brand contract's name, path, canonical SHA-256 hash and token snapshot (when an Adapter runs), and the ShipKit commit: `SHIPKIT_COMMIT` when set, else `git rev-parse HEAD` in this checkout. When the Project already has a UI ADR with the same decision and contract hash, `apply` leaves it alone; when either differs, `apply` refuses and points at `--redesign`.
 - The token file of each Adapter the decision runs, generated from the Brand contract. When the Project already has a UI ADR and a contract whose hash differs from the ADR's, `apply` refuses and points at `--redesign`, even if the token file was deleted. When the contract hash matches the ADR but the token file on disk was edited by hand (or differs from what this CLI generates), plain `apply` restores it and reports that it differed from what the contract generates. A UI ADR written before the hash existed gains a `## Brand` section with the hash on the first plain `apply` whose token files match the contract, ignoring the generated header comment; until then a token file that differs in more than that header is read as a changed contract. A `## Brand` section without a valid `- Hash:` line is refused.
 - A UI section in `AGENTS.md` between `<!-- BEGIN:shipkit-ui -->` and `<!-- END:shipkit-ui -->`, naming the chosen tools with their Catalog links and pointing at the UI ADR. A rerun replaces only the text between the markers. With no `AGENTS.md`, `apply` creates one holding only the section; with no markers, it appends the section.
 
 ### Redesign
 
-`apply --redesign` is for a live site taking a new brand or a new stack. It writes a new UI ADR that says which one it replaces, changes the previous UI ADR's `Status:` line to `Status: replaced by [UI ADR NNNN](NNNN-ui-stack.md)`, regenerates the token files from the given Brand contract and the `AGENTS.md` section. No other file changes. When the decision and the Brand contract hash already match the current UI ADR, it changes nothing, so a rerun is safe. On a Project with no UI ADR it is a normal `apply`.
+`apply --redesign` is for a live site taking a new brand or a new stack. It writes a new UI ADR that says which one it replaces (and summarises added, removed and changed Brand tokens against the replaced ADR), changes the previous UI ADR's `Status:` line to `Status: replaced by [UI ADR NNNN](NNNN-ui-stack.md)`, regenerates the token files from the given Brand contract and the `AGENTS.md` section. No other file changes. When the decision and the contract hash already match the current UI ADR, it changes nothing, so a rerun is safe. On a Project with no UI ADR it is a normal `apply`.
 
 ## Brand contract
 
@@ -65,7 +65,7 @@ One JSON file per Project; [`brand.example.json`](brand.example.json) is a fille
 | `name` | Brand name, one line |
 | `themeColor` | CSS color for the browser UI (`<meta name="theme-color">`) |
 | `colors.light`, `colors.dark` | Color tokens, the same names in both. Required: `background`, `foreground`, `muted`, `muted-foreground`, `primary`, `primary-foreground`, `accent`, `accent-foreground`, `border` |
-| `fonts` | Font roles, each `{ family, fallback: [...], source }`. Required: `body`, `heading`. `source` is `{ "type": "fontsource", "package": "@fontsource-variable/inter" }` or `{ "type": "self-hosted", "files": [{ "url": "/fonts/x.woff2", "weight": "400", "style": "normal" }] }` |
+| `fonts` | Font roles, each `{ family, fallback: [...], source }`. Required: `body`, `heading`. `source` is `{ "type": "fontsource", "package": "@fontsource-variable/inter", "preload"?: ["inter-latin-wght-normal.woff2"] }` or `{ "type": "self-hosted", "files": [{ "url": "/fonts/x.woff2", "weight": "400", "style": "normal", "unicodeRange"?: "U+0000-00FF", "preload"?: true }] }` |
 | `radii` | Radius lengths. Required: `sm`, `md`, `lg` |
 | `spacing` | Spacing lengths. Required: `gutter`, `stack`, `section` |
 

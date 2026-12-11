@@ -144,6 +144,47 @@ describe('apply with the tailwind-theme Adapter', () => {
 
     expect(readTree(project)['AGENTS.md']).toContain('Change the contract and run `design-kit apply --redesign`;');
   });
+
+  it('defaults --brand to brand.json at the Project root and records the relative contract path', () => {
+    const project = fixtureProject({ 'brand.json': JSON.stringify(SMALL_BRAND) });
+
+    const result = runCli(['apply', '--project', project, ...DECISION], { env: ENV });
+
+    expect(result.code).toBe(0);
+    const adr = readTree(project)['docs/adr/0001-ui-stack.md'] ?? '';
+    expect(adr).toContain('- Contract: `brand.json`');
+    expect(readTree(project)[BRAND_CSS]).toContain('--theme-color: #123456;');
+  });
+
+  it('emits unicode-range on self-hosted @font-face rules and accepts explicit preload declarations', () => {
+    const brand = brandWith((b) => {
+      b.fonts.body.source.preload = ['inter-latin-wght-normal.woff2', 'inter-vietnamese-wght-normal.woff2'];
+      b.fonts.heading.source.files = [
+        {
+          url: '/fonts/display-latin.woff2',
+          weight: '400',
+          style: 'normal',
+          unicodeRange: 'U+0000-00FF, U+0131',
+          preload: true,
+        },
+        {
+          url: '/fonts/display-vi.woff2',
+          weight: '400',
+          style: 'normal',
+          unicodeRange: 'U+0102-0103, U+1EA0-1EF9',
+          preload: false,
+        },
+      ];
+    });
+    const project = fixtureProject({ 'brand.json': brand });
+
+    const result = runCli(['apply', '--project', project, ...DECISION], { env: ENV });
+
+    expect(result.code).toBe(0);
+    const css = readTree(project)[BRAND_CSS] ?? '';
+    expect(css).toContain('unicode-range: U+0000-00FF, U+0131;');
+    expect(css).toContain('unicode-range: U+0102-0103, U+1EA0-1EF9;');
+  });
 });
 
 describe('apply refuses an invalid Brand contract', () => {
@@ -161,6 +202,26 @@ describe('apply refuses an invalid Brand contract', () => {
     ['a missing theme color', (b: Json) => delete b.themeColor, 'themeColor: missing'],
     ['a multi-line name', (b: Json) => (b.name = 'Two\nlines'), 'name: expected a one-line, non-empty string'],
     ['an unknown field', (b: Json) => (b.colour = 'red'), 'colour: unknown field'],
+    [
+      'an invalid unicodeRange',
+      (b: Json) => (b.fonts.heading.source.files[0].unicodeRange = 'U+0000; } body { color: red }'),
+      'fonts.heading.source.files[0].unicodeRange:',
+    ],
+    [
+      'a non-boolean self-hosted preload',
+      (b: Json) => (b.fonts.heading.source.files[0].preload = 'yes'),
+      'fonts.heading.source.files[0].preload: "yes" is not a boolean',
+    ],
+    [
+      'an unsafe fontsource preload filename',
+      (b: Json) => (b.fonts.body.source.preload = ['../secret.woff2']),
+      'fonts.body.source.preload[0]: "../secret.woff2" is not a Fontsource .woff2 or .woff filename',
+    ],
+    [
+      'an empty fontsource preload list',
+      (b: Json) => (b.fonts.body.source.preload = []),
+      'fonts.body.source.preload: expected a non-empty list',
+    ],
   ])('exits 1 for %s, naming the field and writing nothing', (_, change, message) => {
     const brand = brandWith(change);
     const project = fixtureProject({ 'brand.json': brand, 'AGENTS.md': '# Agents\n' });

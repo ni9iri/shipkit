@@ -7,10 +7,16 @@ export type CssLength = string & { readonly __brand: 'CssLength' };
 
 export type Tokens<T> = Readonly<Record<string, T>>;
 
-export type FontFile = { url: string; weight: string; style: 'normal' | 'italic' };
+export type FontFile = {
+  url: string;
+  weight: string;
+  style: 'normal' | 'italic';
+  unicodeRange?: string;
+  preload?: boolean;
+};
 
 export type FontSource =
-  | { type: 'fontsource'; package: string }
+  | { type: 'fontsource'; package: string; preload?: readonly string[] }
   | { type: 'self-hosted'; files: readonly FontFile[] };
 
 export type FontFamily = { family: string; fallback: readonly string[]; source: FontSource };
@@ -48,8 +54,11 @@ const COLOR =
 const LENGTH = /^(0|\d*\.?\d+(px|rem|em|%))$/;
 const FAMILY = /^[A-Za-z0-9][A-Za-z0-9 _-]*$/;
 const FONTSOURCE_PACKAGE = /^@fontsource(-variable)?\/[a-z0-9-]+$/;
+const FONTSOURCE_FILE = /^[a-z0-9-]+\.woff2?$/;
 const FONT_URL = /^\/[A-Za-z0-9._/-]+\.woff2?$/;
 const FONT_WEIGHT = /^[1-9]00( [1-9]00)?$/;
+const UNICODE_RANGE =
+  /^U\+([0-9A-Fa-f]{1,6}(-[0-9A-Fa-f]{1,6})?|[0-9A-Fa-f]{0,5}\?{1,6})(\s*,\s*U\+([0-9A-Fa-f]{1,6}(-[0-9A-Fa-f]{1,6})?|[0-9A-Fa-f]{0,5}\?{1,6}))*$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -82,6 +91,16 @@ const text: Check<string> = (value, path, problems) =>
 const color = pattern<CssColor>(COLOR, 'a CSS color (hex, or rgb(), hsl(), oklch() and the like)');
 const length = pattern<CssLength>(LENGTH, 'a CSS length in px, rem, em or %');
 const family = pattern(FAMILY, 'a font family name of letters, digits, spaces, _ and -');
+const unicodeRange = pattern(UNICODE_RANGE, 'a CSS unicode-range such as "U+0000-00FF, U+0131"');
+const fontsourceFile = pattern(FONTSOURCE_FILE, 'a Fontsource .woff2 or .woff filename such as "inter-latin-wght-normal.woff2"');
+const bool: Check<boolean> = (value, path, problems) =>
+  typeof value === 'boolean' ? value : fail(problems, path, `${shown(value)} is not a boolean`);
+
+type FieldCheck<T> = Check<T> | { readonly optional: true; readonly check: Check<T> };
+
+function optional<T>(check: Check<T>): FieldCheck<T | undefined> {
+  return { optional: true, check: check as Check<T | undefined> };
+}
 
 function list<T>(check: Check<T>): Check<T[]> {
   return (value, path, problems) => {
@@ -91,18 +110,26 @@ function list<T>(check: Check<T>): Check<T[]> {
   };
 }
 
-function fields<T extends object>(spec: { [K in keyof T]-?: Check<T[K]> }): Check<T> {
+function fields<T extends object>(spec: { [K in keyof T]-?: FieldCheck<T[K]> }): Check<T> {
   return (value, path, problems) => {
     if (!isRecord(value)) return fail(problems, path || '(root)', 'expected an object');
     const unknown = Object.keys(value).filter((key) => !Object.hasOwn(spec, key));
     for (const key of unknown) fail(problems, child(path, key), 'unknown field');
     const result: Record<string, unknown> = {};
     let valid = unknown.length === 0;
-    for (const [key, check] of Object.entries(spec) as [string, Check<unknown>][]) {
-      const parsed =
-        Object.hasOwn(value, key) ? check(value[key], child(path, key), problems) : fail(problems, child(path, key), 'missing');
+    for (const [key, entry] of Object.entries(spec) as [string, FieldCheck<unknown>][]) {
+      const isOptional = typeof entry !== 'function';
+      if (!Object.hasOwn(value, key)) {
+        if (!isOptional) {
+          fail(problems, child(path, key), 'missing');
+          valid = false;
+        }
+        continue;
+      }
+      const check = isOptional ? entry.check : entry;
+      const parsed = check(value[key], child(path, key), problems);
       if (parsed === undefined) valid = false;
-      result[key] = parsed;
+      else result[key] = parsed;
     }
     return valid ? (result as T) : undefined;
   };
@@ -152,6 +179,7 @@ const fontSource: Check<FontSource> = (value, path, problems) => {
     return fields<FontSource & { type: 'fontsource' }>({
       type: literal('fontsource'),
       package: pattern(FONTSOURCE_PACKAGE, 'a Fontsource package such as "@fontsource-variable/inter"'),
+      preload: optional(list(fontsourceFile)),
     })(value, path, problems);
   }
   if (type === 'self-hosted') {
@@ -162,6 +190,8 @@ const fontSource: Check<FontSource> = (value, path, problems) => {
           url: pattern(FONT_URL, 'a root-relative .woff2 or .woff path such as "/fonts/brand.woff2"'),
           weight: pattern(FONT_WEIGHT, 'a font weight such as "400" or a range such as "100 900"'),
           style: literal('normal', 'italic'),
+          unicodeRange: optional(unicodeRange),
+          preload: optional(bool),
         }),
       ),
     })(value, path, problems);
@@ -213,6 +243,44 @@ function canonicalJson(value: unknown): string {
 
 export function brandHash(brand: Brand): string {
   return `sha256:${createHash('sha256').update(canonicalJson(brand)).digest('hex')}`;
+}
+
+function describeFont(font: FontFamily): string {
+  const stack = [font.family, ...font.fallback].join(', ');
+  if (font.source.type === 'fontsource') {
+    const preload = font.source.preload ? `; preload: ${font.source.preload.join(', ')}` : '';
+    return `${stack} (fontsource ${font.source.package}${preload})`;
+  }
+  const files = font.source.files
+    .map((file) => {
+      const parts = [file.url, file.weight, file.style];
+      if (file.unicodeRange) parts.push(`unicode-range: ${file.unicodeRange}`);
+      if (file.preload !== undefined) parts.push(`preload: ${file.preload}`);
+      return parts.join(' ');
+    })
+    .join('; ');
+  return `${stack} (self-hosted: ${files})`;
+}
+
+export function brandTokens(brand: Brand): ReadonlyMap<string, string> {
+  const map = new Map<string, string>();
+  map.set('themeColor', brand.themeColor);
+  for (const [name, value] of Object.entries(brand.colors.light).sort(([a], [b]) => a.localeCompare(b))) {
+    map.set(`colors.light.${name}`, value);
+  }
+  for (const [name, value] of Object.entries(brand.colors.dark).sort(([a], [b]) => a.localeCompare(b))) {
+    map.set(`colors.dark.${name}`, value);
+  }
+  for (const [role, font] of Object.entries(brand.fonts).sort(([a], [b]) => a.localeCompare(b))) {
+    map.set(`fonts.${role}`, describeFont(font));
+  }
+  for (const [name, value] of Object.entries(brand.radii).sort(([a], [b]) => a.localeCompare(b))) {
+    map.set(`radii.${name}`, value);
+  }
+  for (const [name, value] of Object.entries(brand.spacing).sort(([a], [b]) => a.localeCompare(b))) {
+    map.set(`spacing.${name}`, value);
+  }
+  return map;
 }
 
 export async function loadBrand(path: string): Promise<Brand> {

@@ -226,7 +226,8 @@ describe('apply --redesign', () => {
     expect(first.code).toBe(0);
     expect(first.stdout).toMatch(/^updated +docs\/adr\/0002-ui-stack\.md$/m);
     const adr = readFileSync(adrPath, 'utf8');
-    expect(adr).toMatch(/\n## Brand\n\n- Name: Example Studio\n- Hash: `sha256:[0-9a-f]{64}`\n\n## Source\n/);
+    expect(adr).toMatch(/\n## Brand\n\n- Name: Example Studio\n[\s\S]*^- Hash: `sha256:[0-9a-f]{64}`$[\s\S]*\n## Source\n/m);
+    expect(adr).toMatch(/^- Contract: `/m);
     expect(adr).toMatch(/^Status: accepted$/m);
     expect(readTree(project)['docs/adr/0004-ui-stack.md']).toBeUndefined();
 
@@ -271,5 +272,58 @@ describe('apply --redesign', () => {
     expect(result.code).toBe(1);
     expect(result.stderr).toContain('docs/adr/0002-ui-stack.md has a Brand section without a valid "- Hash:" line');
     expect(readTree(project)).toEqual(before);
+  });
+
+  it('summarises added, removed, and changed Brand tokens in the redesign ADR even after in-place edits', () => {
+    const project = fixtureProject({ 'brand.json': readFileSync(EXAMPLE_BRAND, 'utf8') });
+    expect(apply(project, ['--today', '2026-06-01']).code).toBe(0);
+
+    const edited = JSON.parse(readFileSync(join(project, 'brand.json'), 'utf8'));
+    edited.name = 'Northwind Studio';
+    edited.colors.light.primary = '#dc2626';
+    edited.colors.light.highlight = '#fde047';
+    edited.colors.dark.highlight = '#ca8a04';
+    delete edited.radii.full;
+    writeFileSync(join(project, 'brand.json'), JSON.stringify(edited, null, 2));
+
+    const result = apply(project, ['--today', '2026-12-10', '--redesign']);
+    expect(result.code).toBe(0);
+
+    const adr = readTree(project)['docs/adr/0002-ui-stack.md'] ?? '';
+    expect(adr).toContain('### Brand changes');
+    expect(adr).toContain('Brand contract `brand.json` ("Northwind Studio"):');
+    expect(adr).toContain('- Renamed brand: "Example Studio" -> "Northwind Studio"');
+    expect(adr).toContain('- Added `colors.light.highlight`: `#fde047`');
+    expect(adr).toContain('- Added `colors.dark.highlight`: `#ca8a04`');
+    expect(adr).toContain('- Removed `radii.full` (was `9999px`)');
+    expect(adr).toContain('- Changed `colors.light.primary`: `#1d4ed8` -> `#dc2626`');
+
+    const rerun = apply(project, ['--today', '2026-12-11', '--redesign']);
+    expect(rerun.code).toBe(0);
+    expect(rerun.stdout).toMatch(/^unchanged +docs\/adr\/0002-ui-stack\.md$/m);
+  });
+
+  it('handles redesigning from a legacy UI ADR without a Brand token snapshot', () => {
+    const project = liveSite();
+    const adrPath = join(project, 'docs/adr/0002-ui-stack.md');
+    writeFileSync(adrPath, readFileSync(adrPath, 'utf8').replace(/\n## Brand\n[\s\S]*?(?=\n## Source\n)/, ''));
+
+    const result = apply(project, ['--brand', redBrand(project), '--today', '2026-12-10', '--redesign']);
+    expect(result.code).toBe(0);
+    const adr = readTree(project)['docs/adr/0004-ui-stack.md'] ?? '';
+    expect(adr).toContain('### Brand changes');
+    expect(adr).toContain('Previous UI ADR did not record a Brand token snapshot.');
+  });
+
+  it('omits Brand changes on a stack-only redesign where the Brand contract did not change', () => {
+    const project = liveSite();
+    writeFileSync(join(project, 'redesign/catalog.md'), catalogMarkdown([
+      '| Stageshow | skill | trial | Faux UI visuals. | https://example.com/stageshow | MIT | 2026-11-21 |',
+    ]));
+    const trial = ['--brand', EXAMPLE_BRAND, '--catalog', join(project, 'redesign/catalog.md'), '--allow-trial', 'Stageshow'];
+
+    const result = apply(project, [...trial, '--redesign']);
+    expect(result.code).toBe(0);
+    expect(readTree(project)['docs/adr/0004-ui-stack.md']).not.toContain('### Brand changes');
   });
 });

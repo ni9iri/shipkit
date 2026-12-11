@@ -29,7 +29,11 @@
     "body": {
       "family": "Inter Variable",
       "fallback": ["system-ui", "sans-serif"],
-      "source": { "type": "fontsource", "package": "@fontsource-variable/inter" }
+      "source": {
+        "type": "fontsource",
+        "package": "@fontsource-variable/inter",
+        "preload": ["inter-latin-wght-normal.woff2"]
+      }
     },
     "heading": {
       "family": "Example Display",
@@ -37,7 +41,7 @@
       "source": {
         "type": "self-hosted",
         "files": [
-          { "url": "/fonts/example-display-400.woff2", "weight": "400", "style": "normal" },
+          { "url": "/fonts/example-display-400.woff2", "weight": "400", "style": "normal", "preload": true },
           { "url": "/fonts/example-display-700.woff2", "weight": "700", "style": "normal" }
         ]
       }
