@@ -8,9 +8,10 @@ import Link from './Link.astro';
 
 interface Props {
   locale: Locale;
+  route?: string;
 }
 
-const { locale } = Astro.props;
+const { locale, route = '' } = Astro.props;
 const t = useTranslations(locale);
 const items = [
   { route: '', label: t.nav.home },
@@ -58,7 +59,7 @@ const navLink =
           }
         </ul>
       </nav>
-      <LanguageSwitch locale={locale} label={t.languageSwitch.label} />
+      <LanguageSwitch locale={locale} label={t.languageSwitch.label} route={route} />
     </div>
   </div>
 </header>

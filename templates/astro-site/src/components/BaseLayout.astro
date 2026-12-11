@@ -85,7 +85,7 @@ const seo = page && {
     }
   </head>
   <body class="flex min-h-screen flex-col">
-    <Header locale={locale} />
+    <Header locale={locale} route={page?.route ?? ''} />
     <main class="flex-1">
       <slot />
     </main>

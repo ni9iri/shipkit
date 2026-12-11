@@ -6,9 +6,10 @@ import site from '../site.config.ts';
 interface Props {
   locale: Locale;
   label: string;
+  route?: string;
 }
 
-const { locale, label } = Astro.props;
+const { locale, label, route = '' } = Astro.props;
 const { locales } = site.languages;
 ---
 
@@ -19,7 +20,7 @@ const { locales } = site.languages;
         {locales.map((other) => (
           <li>
             <a
-              href={getRelativeLocaleUrl(other.code, '')}
+              href={getRelativeLocaleUrl(other.code, route)}
               hreflang={other.lang}
               lang={other.lang}
               aria-current={other.code === locale.code ? 'true' : undefined}

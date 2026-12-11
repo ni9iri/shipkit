@@ -46,6 +46,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          SITE_ENV: preview
       - name: Upload a preview version
         run: |
           set -o pipefail

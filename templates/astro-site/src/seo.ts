@@ -136,8 +136,16 @@ export function structuredData(site: Site, locale: Locale, page: PageMeta): Reco
   };
 }
 
+export interface RobotsOptions {
+  /** Disallow all crawlers (used on preview Workers so staging URLs are not indexed). */
+  readonly preview?: boolean;
+}
+
 /** Renders `robots.txt` for a site. */
-export function renderRobotsTxt(site: Site): string {
+export function renderRobotsTxt(site: Site, options: RobotsOptions = {}): string {
+  if (options.preview) {
+    return 'User-agent: *\nDisallow: /\n';
+  }
   const blocks = ['User-agent: *\nAllow: /'];
   if (site.robots === 'block-ai-training') {
     for (const crawler of AI_TRAINING_CRAWLERS) {

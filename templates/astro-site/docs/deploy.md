@@ -28,7 +28,7 @@ Both deploy workflows start with a `credentials` job. When the `CLOUDFLARE_API_T
 4. **Preview Worker.** Version uploads need an existing Worker. Create the preview Worker once from a checkout of `main`:
 
    ```sh
-   npm ci && npm run build
+   npm ci && SITE_ENV=preview npm run build
    CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… npx wrangler deploy --env=""
    ```
 

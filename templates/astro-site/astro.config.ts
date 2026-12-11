@@ -76,6 +76,7 @@ export default defineConfig({
     plugins: [tailwindcss()],
     define: {
       'import.meta.env.BUILD_SHA': JSON.stringify(buildSha ?? ''),
+      'import.meta.env.SITE_ENV': JSON.stringify(process.env.SITE_ENV ?? ''),
     },
   },
 });
