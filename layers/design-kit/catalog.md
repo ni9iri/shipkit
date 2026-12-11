@@ -12,7 +12,7 @@ A new tool enters as `watch`. Gallery pieces are copied into Projects only, neve
 | --- | --- | --- | --- | --- | --- | --- |
 | Stageshow | skill | adopted | Faux product UI for marketing visuals: hero and feature-card stills and cursor demos, built as React components. | https://github.com/benjitaylor/skills/tree/main/stageshow | MIT; the bundled example artwork is excluded | 2026-11-21 |
 | DaisyUI | css-framework | adopted | Component classes on Tailwind for the Next.js app Template. | https://daisyui.com | MIT | 2026-11-21 |
-| Astryx | design-system | trial | React component system for apps and dashboards (package @astryxdesign/core, beta). Needs client-side React, so never inside an Astro site. | https://astryx.atmeta.com | MIT | 2026-11-21 |
+| Astryx | design-system | trial | React component system for apps and dashboards (package @astryxdesign/core, beta). Needs client-side React, so never inside an Astro site. Trial verdict (#17): conditional pass. Stays trial until #38 ships the strict lint rule, globals.css imported first, a form wrapper for the field workarounds and a VND Intl helper. | https://astryx.atmeta.com | MIT | 2026-12-10 |
 | Vercel UI SDK | behaviour-library | watch | Headless UI behaviours (focus, keyboard navigation, popups, ARIA) with adapters per framework (beta). | https://github.com/vercel-labs/ui | Apache-2.0 | 2026-11-21 |
 | 21st.dev | gallery | reference | Community React component gallery to copy pieces from. | https://21st.dev | Varies by author; check each component before copying | 2026-11-21 |
 | Magic UI | gallery | reference | Animated React and Tailwind components to copy into a Project. | https://magicui.design | MIT | 2026-11-21 |
