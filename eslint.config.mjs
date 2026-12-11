@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Sub-projects with their own tooling, and generated code.
+    "layers/**",
+    "templates/**",
+    "src/generated/**",
   ]),
 ]);
 
