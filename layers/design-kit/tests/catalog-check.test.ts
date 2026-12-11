@@ -44,6 +44,26 @@ describe('catalog check on a valid Catalog', () => {
     expect(JSON.parse(result.stdout).stale).toEqual([]);
   });
 
+  it('reads an escaped pipe inside a cell as part of that cell', () => {
+    const result = checkCatalog([row('Piped', 'adopted', '2026-11-21', 'Pick a \\| b.')], '2026-12-01');
+
+    expect(result.stderr).toBe('');
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('1 entries, valid.');
+  });
+
+  it('accepts an entry reviewed today', () => {
+    const result = checkCatalog([row('Today', 'adopted', '2026-12-01')], '2026-12-01');
+
+    expect(result.code).toBe(0);
+  });
+
+  it.each(['watch', 'reference', 'rejected'])('accepts a %s entry reviewed after today', (status) => {
+    const result = checkCatalog([row('Later', status, '2027-01-01')], '2026-12-01');
+
+    expect(result.code).toBe(0);
+  });
+
   it('prints the report as JSON with --json', () => {
     const result = checkCatalog(
       [row('Old', 'adopted', '2026-01-01'), row('Fresh', 'trial', '2026-03-01'), row('Seen', 'watch', '2025-01-01')],
@@ -65,6 +85,7 @@ describe('catalog check on a malformed Catalog', () => {
     ['a missing purpose', row('Blank', 'adopted', '2026-11-21', ''), 'line 6 (Blank): missing purpose'],
     ['a missing review date', row('Undated', 'adopted', ''), 'line 6 (Undated): missing last_reviewed'],
     ['a malformed review date', row('Misdated', 'adopted', '21/11/2026'), 'line 6 (Misdated): last_reviewed "21/11/2026" is not a YYYY-MM-DD date'],
+    ['an impossible review date', row('Leap', 'adopted', '2026-02-30'), 'line 6 (Leap): last_reviewed "2026-02-30" is not a valid date'],
   ])('exits 1 for %s, naming the entry and field', (_, bad, message) => {
     const result = checkCatalog([row('Good', 'adopted', '2026-11-21'), bad], '2026-12-01');
 
@@ -72,6 +93,15 @@ describe('catalog check on a malformed Catalog', () => {
     expect(result.stdout).toBe('');
     expect(result.stderr).toContain('Invalid Catalog');
     expect(result.stderr).toContain(message);
+  });
+
+  it.each(['adopted', 'trial'])('exits 1 for a %s entry reviewed after today', (status) => {
+    const result = checkCatalog([row('Early', status, '2026-12-02')], '2026-12-01');
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('Invalid Catalog');
+    expect(result.stderr).toContain('Early: last_reviewed 2026-12-02 is after today (2026-12-01)');
   });
 
   it('names every bad entry at once', () => {

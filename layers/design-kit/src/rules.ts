@@ -37,7 +37,7 @@ export type Decision = {
 };
 
 type Rule = {
-  when: Partial<Pick<DecideInput, 'template' | 'surface' | 'admin' | 'look'>> & { allowTrial?: string };
+  when: Partial<Pick<DecideInput, 'template' | 'surface' | 'admin' | 'look'>> & { usable?: string };
   surfaces: readonly SurfaceDecision[];
   why: string;
 };
@@ -70,7 +70,7 @@ const RULES: readonly Rule[] = [
   {
     when: { template: 'astro-site', surface: 'content-site', admin: 'large' },
     surfaces: [SITE_TOKENS, DAISYUI_APP],
-    why: 'A large admin becomes a separate app from the nextjs-app Template beside the Astro site. The Brand contract is copied into the separate app, so both surfaces share the brand while each uses its own stack.',
+    why: 'A large admin becomes a separate app from the nextjs-app Template beside the Astro site. The Brand contract is copied into the separate app, so both surfaces share the brand while each uses its own stack. The separate app stays on DaisyUI because Astryx has no theme Adapter yet, so the copied Brand contract could not be applied.',
   },
   {
     when: { template: 'nextjs-app', surface: 'content-site' },
@@ -85,7 +85,7 @@ const RULES: readonly Rule[] = [
     why: 'A Project already on Next.js stays one app: its public pages use the Brand contract tokens with Tailwind and its app screens use the component system.',
   },
   {
-    when: { template: 'nextjs-app', surface: 'app', allowTrial: 'Astryx' },
+    when: { template: 'nextjs-app', surface: 'app', usable: 'Astryx' },
     surfaces: [
       {
         surface: 'app',
@@ -94,7 +94,7 @@ const RULES: readonly Rule[] = [
         catalogEntries: ['Astryx'],
       },
     ],
-    why: 'An app or dashboard gets a component system, and this Project allows the Astryx trial. Astryx has no theme Adapter yet, so it keeps its neutral theme.',
+    why: 'An app or dashboard gets a component system, and Astryx is available to this Project. Astryx has no theme Adapter yet, so it keeps its neutral theme.',
   },
   {
     when: { template: 'nextjs-app', surface: 'app' },
@@ -115,31 +115,37 @@ const RULES: readonly Rule[] = [
   },
 ];
 
-const COVERED = RULES.filter((rule) => rule.when.allowTrial === undefined)
+const COVERED = RULES.filter((rule) => rule.when.usable === undefined)
   .map((rule) => `${rule.when.template} ${rule.when.surface}${rule.when.admin ? ` (admin ${rule.when.admin})` : ''}`)
   .join('; ');
 
-function matches(rule: Rule, input: DecideInput): boolean {
-  const { allowTrial } = rule.when;
+export const GATING_ENTRIES: readonly string[] = RULES.flatMap((rule) => rule.when.usable ?? []);
+
+function isUsable(entry: CatalogEntry, allowTrials: readonly string[]): boolean {
+  return entry.status === 'adopted' || (entry.status === 'trial' && allowTrials.includes(entry.name));
+}
+
+function matches(rule: Rule, input: DecideInput, catalog: Catalog): boolean {
+  const { usable } = rule.when;
   return (
     (['template', 'surface', 'admin', 'look'] as const).every(
       (field) => rule.when[field] === undefined || rule.when[field] === input[field],
     ) &&
-    (allowTrial === undefined || input.allowTrials.includes(allowTrial))
+    (usable === undefined || catalog.some((entry) => entry.name === usable && isUsable(entry, input.allowTrials)))
   );
 }
 
 function usableEntry(name: string, catalog: Catalog, allowTrials: readonly string[]): CatalogEntry {
   const entry = catalog.find((candidate) => candidate.name === name);
   if (entry === undefined) throw new CheckError(`The decision needs "${name}", which the Catalog does not list.`);
-  if (entry.status === 'adopted' || (entry.status === 'trial' && allowTrials.includes(name))) return entry;
+  if (isUsable(entry, allowTrials)) return entry;
   throw new CheckError(
     `The decision needs "${name}", which is ${entry.status} in the Catalog. Only adopted entries, and trial entries the Project allows, can be used.`,
   );
 }
 
 export function decide(input: DecideInput, catalog: Catalog): Decision {
-  const rule = RULES.find((candidate) => matches(candidate, input));
+  const rule = RULES.find((candidate) => matches(candidate, input, catalog));
   if (rule === undefined) {
     throw new UsageError(
       `No decision rule covers --template ${input.template} --surface ${input.surface} --admin ${input.admin} --look ${input.look}. Covered: ${COVERED}.`,

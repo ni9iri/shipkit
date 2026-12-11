@@ -66,6 +66,24 @@ describe('decide for an app or dashboard', () => {
     expect(reason).toContain('Astryx (trial)');
   });
 
+  it.each([undefined, 'Astryx'])('uses an adopted Astryx with --allow-trial %s', (allowTrial) => {
+    const { surfaces, reason } = decision(
+      { template: 'nextjs-app', surface: 'app', allowTrial },
+      '--catalog',
+      catalogWith({ Astryx: 'adopted' }),
+    );
+
+    expect(surfaces.flatMap((surface) => surface.catalogEntries)).toEqual(['Astryx']);
+    expect(reason).toContain('Astryx (adopted)');
+    expect(reason).not.toContain('trial');
+  });
+
+  it('accepts --allow-trial given more than once', () => {
+    const { surfaces } = decision({ template: 'nextjs-app', surface: 'app', allowTrial: 'Astryx' }, '--allow-trial', 'Astryx');
+
+    expect(surfaces.flatMap((surface) => surface.catalogEntries)).toEqual(['Astryx']);
+  });
+
   it('refuses DaisyUI when the Catalog no longer adopts it', () => {
     const result = decide({ template: 'nextjs-app', surface: 'app' }, '--catalog', catalogWith({ DaisyUI: 'rejected' }));
 
@@ -124,6 +142,14 @@ describe('decide for an Astro content site with an admin', () => {
     ]);
     expect(reason).toContain('The Brand contract is copied into the separate app');
     expect(reason).toContain('Stageshow (adopted), DaisyUI (adopted)');
+  });
+
+  it('says why the separate app stays on DaisyUI when Astryx is allowed', () => {
+    const { reason } = decision({ template: 'astro-site', surface: 'content-site', admin: 'large', allowTrial: 'Astryx' });
+
+    expect(reason).toContain(
+      'The separate app stays on DaisyUI because Astryx has no theme Adapter yet, so the copied Brand contract could not be applied.',
+    );
   });
 
   it.each(['none', 'small', 'large'])('never puts Astryx in an Astro site with admin %s, even when allowed', (admin) => {

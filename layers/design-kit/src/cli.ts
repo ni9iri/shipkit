@@ -32,13 +32,26 @@ export const SHARED_HELP = `Shared options:
 
 const BUNDLED_CATALOG = fileURLToPath(new URL('../catalog.md', import.meta.url));
 
-export function parseOptions<T extends ParseArgsOptionsConfig>(args: string[], options: T) {
+function parseStrict<T extends ParseArgsOptionsConfig>(args: string[], options: T) {
   try {
-    const { values } = parseArgs({ args, options: { ...SHARED_OPTIONS, ...options }, strict: true });
-    return values;
+    return parseArgs({ args, options, strict: true, tokens: true });
   } catch (error) {
     throw new UsageError(error instanceof Error ? error.message : String(error));
   }
+}
+
+export function parseOptions<T extends ParseArgsOptionsConfig>(args: string[], options: T) {
+  const all = { ...SHARED_OPTIONS, ...options };
+  const { values, tokens } = parseStrict(args, all);
+  const seen = new Set<string>();
+  for (const token of tokens ?? []) {
+    if (token.kind !== 'option') continue;
+    const option = all[token.name];
+    if (option?.type !== 'string' || option.multiple) continue;
+    if (seen.has(token.name)) throw new UsageError(`--${token.name} was given more than once.`);
+    seen.add(token.name);
+  }
+  return values;
 }
 
 export function sharedContext(values: { catalog?: string; today?: string; json?: boolean }): Context {
