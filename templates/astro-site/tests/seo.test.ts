@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseAnalyticsToken } from '../src/lib/env.ts';
+import { parseAnalyticsToken, parseSiteEnv } from '../src/lib/env.ts';
 import site from '../src/site.config.ts';
 import { fetchHtml, fetchPath } from './support/http.ts';
 import { builtPages, localeRoute, pageLocaleAndRoute } from './support/pages.ts';
@@ -114,5 +114,15 @@ describe('analytics beacon', () => {
     expect(parseAnalyticsToken('0123456789abcdef0123456789abcdef')).toBe('0123456789abcdef0123456789abcdef');
     expect(() => parseAnalyticsToken('abc')).toThrow(/PUBLIC_CF_ANALYTICS_TOKEN/);
     expect(() => parseAnalyticsToken('0123456789ABCDEF0123456789ABCDEF')).toThrow(/PUBLIC_CF_ANALYTICS_TOKEN/);
+  });
+});
+
+describe('environment variables', () => {
+  it('parses SITE_ENV and rejects unknown values', () => {
+    expect(parseSiteEnv(undefined)).toBe('production');
+    expect(parseSiteEnv('')).toBe('production');
+    expect(parseSiteEnv('production')).toBe('production');
+    expect(parseSiteEnv('preview')).toBe('preview');
+    expect(() => parseSiteEnv('staging')).toThrow(/SITE_ENV/);
   });
 });

@@ -101,4 +101,11 @@ describe('renderRobotsTxt', () => {
     }
     expect(body).toContain('User-agent: *\nAllow: /');
   });
+
+  it('disallows all crawlers and omits Sitemap on preview builds regardless of robots policy', () => {
+    for (const robots of ['default', 'block-ai-training'] as const) {
+      const body = renderRobotsTxt(defineSite({ ...base, robots }), { preview: true });
+      expect(body).toBe('User-agent: *\nDisallow: /\n');
+    }
+  });
 });
