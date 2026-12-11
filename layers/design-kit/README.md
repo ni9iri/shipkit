@@ -4,6 +4,16 @@ The design kit Layer of ShipKit. It decides which UI stack a Project uses and wr
 
 The rules read the [Catalog](catalog.md), the UI tools the design kit knows about and their status. Edit it by hand; keep its single table in the documented columns.
 
+## Install the skill
+
+The [`shipkit-ui` skill](skills/shipkit-ui/SKILL.md) runs the design kit routine for an agent: at Project start, at redesign, for "add to catalog" and for copying from galleries. Agents find it through a symlink in their global skills folder that points at this folder in a ShipKit checkout, so pulling ShipKit updates the skill. Quyen's agent config holds one relative symlink to it and fans it out to every agent. Anywhere else, link it by hand from this folder:
+
+```sh
+ln -s "$PWD/skills/shipkit-ui" ~/.claude/skills/shipkit-ui
+```
+
+[`dry-runs.md`](docs/shipkit-ui-dry-runs.md) records the skill followed end to end on a new Astro Project and on a redesign.
+
 ## Run the CLI
 
 Node 22.18 or later runs the TypeScript directly, with no build step.
