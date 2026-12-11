@@ -1,0 +1,95 @@
+name: Next.js app CI
+
+on:
+  pull_request:
+    paths:
+      - src/**
+      - prisma/**
+      - eslint/**
+      - e2e/**
+      - public/**
+      - package.json
+      - package-lock.json
+      - next.config.ts
+      - tsconfig.json
+      - eslint.config.mjs
+      - prisma7.config.ts
+      - AGENTS.md
+      - .github/workflows/nextjs-app-ci.yml
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - prisma/**
+      - eslint/**
+      - e2e/**
+      - public/**
+      - package.json
+      - package-lock.json
+      - next.config.ts
+      - tsconfig.json
+      - eslint.config.mjs
+      - prisma7.config.ts
+      - AGENTS.md
+      - .github/workflows/nextjs-app-ci.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nextjs-app-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/shipkit
+      AUTH_SECRET: ci-placeholder-auth-secret-not-for-production
+      STRIPE_PRICE_STARTER: price_ci_starter
+      STRIPE_PRICE_ALLIN: price_ci_allin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate --config prisma7.config.ts
+      - name: Lint and ESLint rule tests
+        run: |
+          npm run lint
+          npm test
+      - name: Typecheck
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+      - name: Production build and Astryx doctor
+        run: |
+          npm run build
+          npx astryx doctor --built .next
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Smoke checks against next dev (includes /examples/form)
+        run: |
+          npx next dev --port 3000 > "$RUNNER_TEMP/next-dev.log" 2>&1 &
+          DEV_PID=$!
+          trap 'kill "$DEV_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/ >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "next dev did not become ready within 60s:"
+            cat "$RUNNER_TEMP/next-dev.log"
+            exit 1
+          fi
+          node e2e/smoke.mjs http://localhost:3000
