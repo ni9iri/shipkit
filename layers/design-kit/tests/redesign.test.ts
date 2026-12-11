@@ -210,4 +210,19 @@ describe('apply --redesign', () => {
     expect(result.stdout).toMatch(/^unchanged +docs\/adr\/0002-ui-stack\.md$/m);
     expect(readTree(project)['src/styles/brand.css']).toBe(expectedCss);
   });
+
+  it('falls back to token-file comparison on a legacy UI ADR that has no contract hash', () => {
+    const project = liveSite();
+    const adrPath = join(project, 'docs/adr/0002-ui-stack.md');
+    const legacyAdr = readFileSync(adrPath, 'utf8').replace(/\n## Brand\n[\s\S]*?(?=\n## Source\n)/, '');
+    writeFileSync(adrPath, legacyAdr);
+
+    const same = apply(project, ['--brand', EXAMPLE_BRAND]);
+    expect(same.code).toBe(0);
+    expect(same.stdout).toMatch(/^unchanged +docs\/adr\/0002-ui-stack\.md$/m);
+
+    const changed = apply(project, ['--brand', redBrand(project)]);
+    expect(changed.code).toBe(1);
+    expect(changed.stderr).toContain('The Brand contract changed. Rerun with --redesign');
+  });
 });
