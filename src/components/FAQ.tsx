@@ -1,3 +1,8 @@
+import { Collapsible, CollapsibleGroup } from "@astryxdesign/core/Collapsible";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
+
 const faqs = [
   {
     q: "What do I get exactly?",
@@ -15,18 +20,17 @@ const faqs = [
 
 export function FAQ() {
   return (
-    <section id="faq" className="mx-auto max-w-3xl px-4 py-20">
-      <h2 className="mb-8 text-center text-3xl font-bold">Frequently asked questions</h2>
-      <div className="space-y-2">
+    <VStack as="section" id="faq" gap={6} paddingBlock={10} width="100%" maxWidth={768}>
+      <Heading level={2} justify="center">
+        Frequently asked questions
+      </Heading>
+      <CollapsibleGroup type="multiple" hasDividers>
         {faqs.map(({ q, a }) => (
-          <details key={q} className="collapse collapse-arrow bg-base-200">
-            <summary className="collapse-title font-semibold">{q}</summary>
-            <div className="collapse-content">
-              <p>{a}</p>
-            </div>
-          </details>
+          <Collapsible key={q} value={q} trigger={<Text weight="semibold">{q}</Text>}>
+            <Text as="p">{a}</Text>
+          </Collapsible>
         ))}
-      </div>
-    </section>
+      </CollapsibleGroup>
+    </VStack>
   );
 }

@@ -1,33 +1,47 @@
+import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Icon } from "@astryxdesign/core/Icon";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { config } from "@/config";
 import { ButtonCheckout } from "./ButtonCheckout";
 
 export function Pricing() {
   return (
-    <section id="pricing" className="mx-auto max-w-5xl px-4 py-20">
-      <h2 className="mb-12 text-center text-3xl font-bold">Pay once, ship forever</h2>
-      <div className="grid gap-6 md:grid-cols-2">
-        {config.plans.map((plan) => (
-          <div
-            key={plan.name}
-            className={`card bg-base-200 ${"featured" in plan && plan.featured ? "border-2 border-primary" : ""}`}
-          >
-            <div className="card-body gap-4">
-              <h3 className="text-xl font-bold">{plan.name}</h3>
-              <p>
-                <span className="mr-2 text-base-content/50 line-through">${plan.priceAnchor}</span>
-                <span className="text-4xl font-extrabold">${plan.price}</span>
-                <span className="ml-1 text-sm text-base-content/60">USD, one-time</span>
-              </p>
-              <ul className="flex-1 space-y-2">
-                {plan.features.map((feature) => (
-                  <li key={feature}>✓ {feature}</li>
-                ))}
-              </ul>
-              <ButtonCheckout priceId={plan.priceId} featured={"featured" in plan && plan.featured} />
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
+    <VStack as="section" id="pricing" gap={6} paddingBlock={10}>
+      <Heading level={2} justify="center">
+        Pay once, ship forever
+      </Heading>
+      <Grid columns={{ minWidth: 280, max: 2 }} gap={4} align="stretch">
+        {config.plans.map((plan) => {
+          const featured = "featured" in plan && plan.featured;
+          return (
+            <Card key={plan.name} elevation={featured ? "med" : "none"} variant={featured ? "default" : "muted"}>
+              <VStack gap={4} height="100%">
+                <Heading level={3}>{plan.name}</Heading>
+                <HStack gap={2} align="end">
+                  <Text color="secondary" hasStrikethrough>
+                    ${plan.priceAnchor}
+                  </Text>
+                  <Text type="display-2" weight="bold">
+                    ${plan.price}
+                  </Text>
+                  <Text type="supporting">USD, one-time</Text>
+                </HStack>
+                <List density="compact" edge="flush">
+                  {plan.features.map((feature) => (
+                    <ListItem key={feature} label={feature} startContent={<Icon icon="check" color="success" size="sm" />} />
+                  ))}
+                </List>
+                <ButtonCheckout priceId={plan.priceId} featured={featured} />
+              </VStack>
+            </Card>
+          );
+        })}
+      </Grid>
+    </VStack>
   );
 }
