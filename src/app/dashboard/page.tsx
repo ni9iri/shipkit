@@ -1,4 +1,12 @@
-import Link from "next/link";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Center } from "@astryxdesign/core/Center";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Link } from "@astryxdesign/core/Link";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getSession, signOut } from "@/auth";
@@ -7,12 +15,14 @@ import { db } from "@/lib/db";
 // Static shell; everything that reads the session streams in behind Suspense (Cache Components).
 export default function Dashboard() {
   return (
-    <main className="mx-auto max-w-3xl space-y-8 px-4 py-16">
-      <h1 className="text-3xl font-bold">Dashboard</h1>
-      <Suspense fallback={<span className="loading loading-dots" aria-label="Loading account" />}>
-        <Account />
-      </Suspense>
-    </main>
+    <Center axis="horizontal" paddingInline={4}>
+      <VStack as="main" gap={8} paddingBlock={10} width="100%" maxWidth={768}>
+        <Heading level={1}>Dashboard</Heading>
+        <Suspense fallback={<Spinner aria-label="Loading account" />}>
+          <Account />
+        </Suspense>
+      </VStack>
+    </Center>
   );
 }
 
@@ -24,32 +34,28 @@ async function Account() {
   const user = await db.user.findUniqueOrThrow({ where: { id: session.user.id } });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <p>Signed in as {user.email}</p>
+    <VStack gap={6}>
+      <HStack justify="between" align="center" gap={4}>
+        <Text>Signed in as {user.email}</Text>
         <form
           action={async () => {
             "use server";
             await signOut({ redirectTo: "/" });
           }}
         >
-          <button className="btn btn-ghost btn-sm">Sign out</button>
+          <Button type="submit" label="Sign out" variant="ghost" size="sm" />
         </form>
-      </div>
+      </HStack>
       {user.hasAccess ? (
-        <div role="status" className="alert alert-success">
-          You have access. This is where your paid product goes.
-        </div>
+        <Banner status="success" title="You have access. This is where your paid product goes." />
       ) : (
-        <div role="status" className="alert">
-          <span>
-            No purchase yet. If you just paid, the confirmation can take a few seconds, so refresh shortly.{" "}
-            <Link href="/#pricing" className="link">
-              See pricing
-            </Link>
-          </span>
-        </div>
+        <Banner
+          status="info"
+          title="No purchase yet."
+          description="If you just paid, the confirmation can take a few seconds, so refresh shortly."
+          endContent={<Link href="/#pricing">See pricing</Link>}
+        />
       )}
-    </div>
+    </VStack>
   );
 }

@@ -2,6 +2,8 @@
 export const config = {
   appName: "ShipKit",
   appDescription: "The Next.js boilerplate with auth, payments and email wired up.",
+  // BCP 47 tag for Astryx strings, number and date formats. Vietnamese Projects set "vi-VN".
+  locale: "en-US",
   domain: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   email: {
     // Must be a sender on a domain verified in Resend.

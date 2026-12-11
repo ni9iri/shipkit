@@ -6,13 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test eslint/*.test.mjs"
   },
   "dependencies": {
+    "@astryxdesign/core": "0.7.22",
+    "@astryxdesign/theme-neutral": "0.7.22",
     "@auth/prisma-adapter": "^2.11.3",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "daisyui": "^5.7.50",
+    "@stylexjs/stylex": "0.19.2",
     "next": "16.4.5",
     "next-auth": "^5.0.0-beta.32",
     "react": "19.3.0",
@@ -21,6 +24,7 @@
     "stripe": "^23.0.0"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "0.7.22",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -28,6 +32,7 @@
     "dotenv": "^18.0.8",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
+    "playwright": "1.65.2",
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
     "typescript": "^5"

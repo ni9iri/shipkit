@@ -1,5 +1,8 @@
 "use client";
 
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
 
 export function ButtonCheckout({ priceId, featured }: { priceId: string; featured?: boolean }) {
@@ -25,16 +28,9 @@ export function ButtonCheckout({ priceId, featured }: { priceId: string; feature
   }
 
   return (
-    <div>
-      <button className={`btn btn-block ${featured ? "btn-primary" : ""}`} onClick={checkout} disabled={loading}>
-        {loading && <span className="loading loading-spinner loading-xs" />}
-        Get ShipKit
-      </button>
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-error">
-          {error}
-        </p>
-      )}
-    </div>
+    <VStack gap={2}>
+      <Button label="Get ShipKit" variant={featured ? "primary" : "secondary"} width="100%" onClick={checkout} isLoading={loading} />
+      {error && <Banner status="error" title={error} />}
+    </VStack>
   );
 }

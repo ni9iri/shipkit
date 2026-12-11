@@ -22,7 +22,13 @@ Next.js SaaS starter: landing page with pricing, sign-in (magic link + Google), 
 | Purchase email | `src/lib/email.ts` (Resend) |
 | Protected page | `src/app/dashboard/page.tsx` (session check in the Suspense-streamed `Account` component) |
 | Schema | `prisma/schema.prisma` |
+| UI | Astryx components on its neutral theme: `src/app/providers.tsx`, form fields in `src/components/form`. Rules in `AGENTS.md` |
 
 Buyers don't need an account first: the webhook creates the user by checkout email, and they sign in with that email. Signed-in buyers are linked by user id.
 
 Next.js 16 runs with Cache Components, so anything reading the session goes through `getSession()` inside a `<Suspense>` boundary.
+
+## Checks
+
+- `npm run lint`: includes the Astryx rules in `eslint/astryx-rules.mjs`; `npm test` proves they fire.
+- `node e2e/smoke.mjs <url>`: Playwright smoke checks against a running server. Under `npm run dev` it also checks the form wrapper at `/examples/form`.
