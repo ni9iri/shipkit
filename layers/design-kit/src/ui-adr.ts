@@ -11,26 +11,34 @@ export type UiAdr = { number: number; path: string; text: string };
 
 export type AdrState = { highest: number; current: UiAdr | undefined };
 
+export type BrandRecord = { name: string; hash: string };
+
 export type UiAdrInput = {
   number: number;
   input: DecideInput;
   decision: Decision;
   entries: readonly CatalogEntry[];
+  brand?: BrandRecord;
   commit: string;
   today: IsoDate;
   replaces?: number;
 };
 
-export type AdrPlan = { number: number; writes: FileWrite[] };
+export type AdrPlan = { number: number; writes: FileWrite[]; replaced: boolean };
 
 export type TokenState = 'unchanged' | 'missing' | 'changed';
 
 const ADR_FILE = /^(\d+)-.+\.md$/;
 const UI_ADR_FILE = /^(\d+)-ui-stack\.md$/;
+const BRAND_HASH_LINE = /^- Hash: `(sha256:[0-9a-f]{64})`$/m;
 
 export const adrId = (number: number) => String(number).padStart(4, '0');
 
 export const uiAdrPath = (number: number) => `${ADR_DIR}/${adrId(number)}-ui-stack.md`;
+
+export function readBrandHash(adr: string): string | undefined {
+  return BRAND_HASH_LINE.exec(adr)?.[1];
+}
 
 export async function readAdrs(project: Project): Promise<AdrState> {
   const names = await project.list(ADR_DIR);
@@ -67,35 +75,41 @@ function markReplaced(existing: UiAdr, number: number): string {
 export function planUiAdr(
   adrs: AdrState,
   render: (number: number, replaces?: number) => string,
-  { redesign, tokens }: { redesign: boolean; tokens: TokenState },
+  { redesign, tokens, brandHash }: { redesign: boolean; tokens: TokenState; brandHash: string | undefined },
 ): AdrPlan {
   const next = adrs.highest + 1;
   const current = adrs.current;
-  if (current === undefined) return { number: next, writes: [{ path: uiAdrPath(next), content: render(next) }] };
+  if (current === undefined) {
+    return { number: next, writes: [{ path: uiAdrPath(next), content: render(next) }], replaced: false };
+  }
   const same = sameDecision(current, render(next));
-  const keep = { number: current.number, writes: [{ path: current.path, content: current.text }] };
+  const recordedHash = readBrandHash(current.text);
+  const brandChanged =
+    recordedHash !== undefined ? recordedHash !== brandHash : brandHash !== undefined && tokens === 'changed';
+  const keep: AdrPlan = { number: current.number, writes: [{ path: current.path, content: current.text }], replaced: false };
   if (!redesign) {
     if (!same) {
       throw new CheckError(
         `${current.path} already records a different UI decision. Rerun with --redesign to replace it. Nothing was written.`,
       );
     }
-    if (tokens === 'changed') {
+    if (brandChanged) {
       throw new CheckError('The Brand contract changed. Rerun with --redesign so a new UI ADR records it. Nothing was written.');
     }
     return keep;
   }
-  if (same && tokens === 'unchanged') return keep;
+  if (same && !brandChanged) return keep;
   return {
     number: next,
     writes: [
       { path: uiAdrPath(next), content: render(next, current.number) },
       { path: current.path, content: markReplaced(current, next) },
     ],
+    replaced: true,
   };
 }
 
-export function renderUiAdr({ number, input, decision, entries, commit, today, replaces }: UiAdrInput): string {
+export function renderUiAdr({ number, input, decision, entries, brand, commit, today, replaces }: UiAdrInput): string {
   return [
     `# ${number}. UI stack`,
     '',
@@ -141,6 +155,9 @@ export function renderUiAdr({ number, input, decision, entries, commit, today, r
     '- The UI section in `AGENTS.md` names these tools for agents, and `design-kit apply` keeps it current.',
     '- Changing the stack or the brand takes `design-kit apply --redesign`, which writes a new UI ADR that replaces this one.',
     '',
+    ...(brand === undefined
+      ? []
+      : ['## Brand', '', `- Name: ${brand.name}`, `- Hash: \`${brand.hash}\``, '']),
     '## Source',
     '',
     `The design kit came from ShipKit commit \`${commit}\`.`,

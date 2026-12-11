@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -142,5 +142,72 @@ describe('apply --redesign', () => {
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(`${adr} has no "Status:" line`);
     expect(without(readTree(project), ['redesign/brand.json'])).toEqual(before);
+  });
+
+  it('records the canonical Brand contract hash in the UI ADR and ignores JSON formatting changes', () => {
+    const project = liveSite();
+    const adr = readTree(project)['docs/adr/0002-ui-stack.md'] ?? '';
+    expect(adr).toMatch(/^- Name: Example Studio$/m);
+    expect(adr).toMatch(/^- Hash: `sha256:[0-9a-f]{64}`$/m);
+
+    const parsed = JSON.parse(readFileSync(EXAMPLE_BRAND, 'utf8'));
+    const reordered = {
+      spacing: parsed.spacing,
+      radii: parsed.radii,
+      fonts: parsed.fonts,
+      colors: { dark: parsed.colors.dark, light: parsed.colors.light },
+      themeColor: parsed.themeColor,
+      name: parsed.name,
+    };
+    const reformattedPath = join(project, 'redesign/reformatted.json');
+    writeFileSync(reformattedPath, JSON.stringify(reordered));
+
+    const result = apply(project, ['--brand', reformattedPath]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toMatch(/^unchanged +docs\/adr\/0002-ui-stack\.md$/m);
+    expect(result.stdout).toMatch(/^unchanged +src\/styles\/brand\.css$/m);
+  });
+
+  it('restores a hand-edited token file with plain apply instead of claiming the Brand contract changed', () => {
+    const project = liveSite();
+    const expectedCss = readTree(project)['src/styles/brand.css'] ?? '';
+    writeFileSync(
+      join(project, 'src/styles/brand.css'),
+      expectedCss.replace('Edit the contract', 'Old header comment').replace('#1d4ed8', '#000000'),
+    );
+
+    const result = apply(project, ['--brand', EXAMPLE_BRAND]);
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain('restored   src/styles/brand.css (differs from what this contract generates)');
+    expect(result.stdout).toMatch(/^unchanged +docs\/adr\/0002-ui-stack\.md$/m);
+    expect(readTree(project)['src/styles/brand.css']).toBe(expectedCss);
+    expect(readTree(project)['docs/adr/0004-ui-stack.md']).toBeUndefined();
+  });
+
+  it('refuses a changed Brand contract without --redesign even when the token file was deleted', () => {
+    const project = liveSite();
+    const brand = redBrand(project);
+    rmSync(join(project, 'src/styles/brand.css'));
+    const before = readTree(project);
+
+    const result = apply(project, ['--brand', brand]);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('The Brand contract changed. Rerun with --redesign so a new UI ADR records it.');
+    expect(readTree(project)).toEqual(before);
+  });
+
+  it('recreates a deleted token file with plain apply when the Brand contract hash matches the UI ADR', () => {
+    const project = liveSite();
+    const expectedCss = readTree(project)['src/styles/brand.css'] ?? '';
+    rmSync(join(project, 'src/styles/brand.css'));
+
+    const result = apply(project, ['--brand', EXAMPLE_BRAND]);
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toMatch(/^created +src\/styles\/brand\.css$/m);
+    expect(result.stdout).toMatch(/^unchanged +docs\/adr\/0002-ui-stack\.md$/m);
+    expect(readTree(project)['src/styles/brand.css']).toBe(expectedCss);
   });
 });
