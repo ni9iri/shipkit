@@ -70,7 +70,7 @@ const RULES: readonly Rule[] = [
   {
     when: { template: 'astro-site', surface: 'content-site', admin: 'large' },
     surfaces: [SITE_TOKENS, DAISYUI_APP],
-    why: 'A large admin becomes a separate app from the nextjs-app Template beside the Astro site. The Brand contract is copied into the separate app, so both surfaces share the brand while each uses its own stack. The separate app stays on DaisyUI because Astryx has no theme Adapter yet, so the copied Brand contract could not be applied.',
+    why: 'A large admin becomes a separate app from the nextjs-app Template beside the Astro site. The Brand contract is copied into the separate app, so both surfaces share the brand while each uses its own stack. The separate app uses DaisyUI: no other component system has a theme Adapter for the copied Brand contract.',
   },
   {
     when: { template: 'nextjs-app', surface: 'content-site' },

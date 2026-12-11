@@ -144,11 +144,22 @@ describe('decide for an Astro content site with an admin', () => {
     expect(reason).toContain('Stageshow (adopted), DaisyUI (adopted)');
   });
 
-  it('says why the separate app stays on DaisyUI when Astryx is allowed', () => {
+  it('does not name Astryx in the reason when the Catalog rejects it', () => {
+    const { reason } = decision(
+      { template: 'astro-site', surface: 'content-site', admin: 'large' },
+      '--catalog',
+      catalogWith({ Astryx: 'rejected' }),
+    );
+
+    expect(reason).toContain('The separate app uses DaisyUI');
+    expect(reason).not.toContain('Astryx');
+  });
+
+  it('says why the separate app uses DaisyUI when Astryx is allowed', () => {
     const { reason } = decision({ template: 'astro-site', surface: 'content-site', admin: 'large', allowTrial: 'Astryx' });
 
     expect(reason).toContain(
-      'The separate app stays on DaisyUI because Astryx has no theme Adapter yet, so the copied Brand contract could not be applied.',
+      'The separate app uses DaisyUI: no other component system has a theme Adapter for the copied Brand contract.',
     );
   });
 

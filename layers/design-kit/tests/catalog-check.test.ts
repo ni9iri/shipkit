@@ -79,6 +79,26 @@ describe('catalog check on a valid Catalog', () => {
   });
 });
 
+describe('catalog check without --today', () => {
+  const localDate = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
+
+  it.each(['Pacific/Kiritimati', 'Etc/GMT+12', 'Asia/Bangkok'])(
+    'takes today as the local date in %s, so an entry reviewed on that date passes',
+    (timeZone) => {
+      const today = localDate(timeZone);
+      const project = fixtureProject({ 'catalog.md': catalogMarkdown([row('Local', 'adopted', today)]) });
+
+      const result = runCli(['catalog', 'check', '--catalog', join(project, 'catalog.md'), '--json'], {
+        env: { TZ: timeZone },
+      });
+
+      expect(result.stderr).toBe('');
+      expect(result.code).toBe(0);
+      expect(JSON.parse(result.stdout).today).toBe(today);
+    },
+  );
+});
+
 describe('catalog check on a malformed Catalog', () => {
   it.each([
     ['an unknown status', row('Beta', 'beta', '2026-11-21'), 'line 6 (Beta): unknown status "beta"'],

@@ -78,6 +78,16 @@ An Adapter is a pure function from the parsed Brand contract to CSS text, regist
 
 That gives utilities such as `bg-primary`, `font-heading`, `rounded-md` and `p-gutter`.
 
+`plain-css` writes `public/brand.css` for a server-rendered tool with no framework: the font loading, a `:root` rule holding every token, the dark rules, then a small base stylesheet. The token values match `tailwind-theme` for the same contract. The base stylesheet reads only the tokens: `body` takes the background, foreground and body font, headings take the heading font, links take the primary color, `:focus-visible` gets a 2px primary outline, and `prefers-reduced-motion: reduce` turns off animations, transitions and smooth scrolling. The tool serves `public/` as static files and links the stylesheet from every page:
+
+```html
+<link rel="stylesheet" href="/brand.css">
+```
+
+Its own CSS uses the tokens directly, as in `border: 1px solid var(--color-border)`. No Tailwind or component library is added.
+
+A browser cannot resolve a Fontsource package `@import` without a bundler, so `apply` refuses a contract that gives any font a `fontsource` source to `plain-css`, naming the field. Give every font a `self-hosted` source and serve the files at their URLs.
+
 ## Layout
 
 - `bin/design-kit.ts`: the dispatcher. Add a command by importing its module into `COMMANDS`; a name may be two words, as in `catalog check`.

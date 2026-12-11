@@ -11,7 +11,9 @@ export function parseIsoDate(text: string): IsoDate | undefined {
 }
 
 export function currentIsoDate(): IsoDate {
-  return new Date().toISOString().slice(0, 10) as IsoDate;
+  const now = new Date();
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}` as IsoDate;
 }
 
 export function daysBetween(from: IsoDate, to: IsoDate): number {
