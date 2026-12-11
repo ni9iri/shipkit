@@ -26,7 +26,7 @@ const catalogRow = (name: string, kind: string, status: string) =>
   `| ${name} | ${kind} | ${status} | What ${name} is for. | https://example.com/${name} | MIT | 2026-11-21 |`;
 
 function catalogWith(statuses: { Stageshow?: string; DaisyUI?: string; Astryx?: string }) {
-  const { Stageshow = 'adopted', DaisyUI = 'adopted', Astryx = 'trial' } = statuses;
+  const { Stageshow = 'adopted', DaisyUI = 'rejected', Astryx = 'adopted' } = statuses;
   const project = fixtureProject({
     'catalog.md': catalogMarkdown([
       catalogRow('Stageshow', 'skill', Stageshow),
@@ -38,22 +38,27 @@ function catalogWith(statuses: { Stageshow?: string; DaisyUI?: string; Astryx?: 
 }
 
 describe('decide for an app or dashboard', () => {
-  it.each(['client', 'own-brand', 'internal'])("gives a %s app the app Template's component system", (look) => {
+  it.each(['client', 'own-brand', 'internal'])("gives a %s app the app Template's adopted Astryx system", (look) => {
     const { surfaces, reason } = decision({ template: 'nextjs-app', surface: 'app', look });
 
     expect(surfaces).toEqual([
       {
         surface: 'app',
-        stack: 'nextjs-app Template with DaisyUI components',
-        adapter: 'tailwind-theme',
-        catalogEntries: ['DaisyUI'],
+        stack: 'nextjs-app Template with Astryx components (neutral theme)',
+        adapter: null,
+        catalogEntries: ['Astryx'],
       },
     ]);
-    expect(reason).toContain('DaisyUI (adopted)');
+    expect(reason).toContain('Astryx (adopted)');
+    expect(reason).toContain('Adapter: none.');
   });
 
-  it('uses Astryx with its neutral theme only when the Project allows the trial', () => {
-    const { surfaces, reason } = decision({ template: 'nextjs-app', surface: 'app', allowTrial: 'Astryx' });
+  it('uses a trial Astryx only when the Project allows the trial', () => {
+    const { surfaces, reason } = decision(
+      { template: 'nextjs-app', surface: 'app', allowTrial: 'Astryx' },
+      '--catalog',
+      catalogWith({ Astryx: 'trial' }),
+    );
 
     expect(surfaces).toEqual([
       {
@@ -66,12 +71,8 @@ describe('decide for an app or dashboard', () => {
     expect(reason).toContain('Astryx (trial)');
   });
 
-  it.each([undefined, 'Astryx'])('uses an adopted Astryx with --allow-trial %s', (allowTrial) => {
-    const { surfaces, reason } = decision(
-      { template: 'nextjs-app', surface: 'app', allowTrial },
-      '--catalog',
-      catalogWith({ Astryx: 'adopted' }),
-    );
+  it.each([undefined, 'Astryx'])('accepts an adopted Astryx with --allow-trial %s', (allowTrial) => {
+    const { surfaces, reason } = decision({ template: 'nextjs-app', surface: 'app', allowTrial });
 
     expect(surfaces.flatMap((surface) => surface.catalogEntries)).toEqual(['Astryx']);
     expect(reason).toContain('Astryx (adopted)');
@@ -84,12 +85,12 @@ describe('decide for an app or dashboard', () => {
     expect(surfaces.flatMap((surface) => surface.catalogEntries)).toEqual(['Astryx']);
   });
 
-  it('refuses DaisyUI when the Catalog no longer adopts it', () => {
-    const result = decide({ template: 'nextjs-app', surface: 'app' }, '--catalog', catalogWith({ DaisyUI: 'rejected' }));
+  it('refuses Astryx when the Catalog rejects it', () => {
+    const result = decide({ template: 'nextjs-app', surface: 'app' }, '--catalog', catalogWith({ Astryx: 'rejected' }));
 
     expect(result.code).toBe(1);
     expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('"DaisyUI", which is rejected in the Catalog');
+    expect(result.stderr).toContain('"Astryx", which is rejected in the Catalog');
   });
 });
 
@@ -123,7 +124,7 @@ describe('decide for an Astro content site with an admin', () => {
     ]);
   });
 
-  it('splits a large admin into a separate app that carries a copy of the Brand contract', () => {
+  it('splits a large admin into a separate Next.js app using Astryx on its neutral theme', () => {
     const { surfaces, reason } = decision({ template: 'astro-site', surface: 'content-site', admin: 'large' });
 
     expect(surfaces).toEqual([
@@ -135,38 +136,20 @@ describe('decide for an Astro content site with an admin', () => {
       },
       {
         surface: 'app',
-        stack: 'nextjs-app Template with DaisyUI components',
-        adapter: 'tailwind-theme',
-        catalogEntries: ['DaisyUI'],
+        stack: 'nextjs-app Template with Astryx components (neutral theme)',
+        adapter: null,
+        catalogEntries: ['Astryx'],
       },
     ]);
-    expect(reason).toContain('The Brand contract is copied into the separate app');
-    expect(reason).toContain('Stageshow (adopted), DaisyUI (adopted)');
+    expect(reason).toContain('separate admin app uses Astryx on its neutral theme');
+    expect(reason).toContain('Stageshow (adopted), Astryx (adopted)');
   });
 
-  it('does not name Astryx in the reason when the Catalog rejects it', () => {
-    const { reason } = decision(
-      { template: 'astro-site', surface: 'content-site', admin: 'large' },
-      '--catalog',
-      catalogWith({ Astryx: 'rejected' }),
-    );
+  it.each(['none', 'small', 'large'])('never puts Astryx on the Astro content-site surface with admin %s', (admin) => {
+    const { surfaces } = decision({ template: 'astro-site', surface: 'content-site', admin });
+    const contentSurfaces = surfaces.filter((surface) => surface.surface === 'content-site');
 
-    expect(reason).toContain('The separate app uses DaisyUI');
-    expect(reason).not.toContain('Astryx');
-  });
-
-  it('says why the separate app uses DaisyUI when Astryx is allowed', () => {
-    const { reason } = decision({ template: 'astro-site', surface: 'content-site', admin: 'large', allowTrial: 'Astryx' });
-
-    expect(reason).toContain(
-      'The separate app uses DaisyUI: no other component system has a theme Adapter for the copied Brand contract.',
-    );
-  });
-
-  it.each(['none', 'small', 'large'])('never puts Astryx in an Astro site with admin %s, even when allowed', (admin) => {
-    const { surfaces } = decision({ template: 'astro-site', surface: 'content-site', admin, allowTrial: 'Astryx' });
-
-    expect(surfaces.flatMap((surface) => surface.catalogEntries)).not.toContain('Astryx');
+    expect(contentSurfaces.flatMap((surface) => surface.catalogEntries)).not.toContain('Astryx');
   });
 
   it.each(['own-brand', 'internal'])('gives a %s content site the Template tokens and primitives', (look) => {
@@ -190,12 +173,13 @@ describe('decide for a Project already on Next.js', () => {
     expect(surfaces).toEqual([
       {
         surface: 'app',
-        stack: 'one nextjs-app: Brand contract tokens with Tailwind on public pages, DaisyUI components on app screens',
+        stack: 'one nextjs-app: Brand contract tokens with Tailwind on public pages, Astryx components (neutral theme) on app screens',
         adapter: 'tailwind-theme',
-        catalogEntries: ['DaisyUI'],
+        catalogEntries: ['Astryx'],
       },
     ]);
     expect(reason).toContain('stays one app');
+    expect(reason).toContain('Astryx (adopted)');
   });
 });
 
@@ -208,10 +192,10 @@ describe('decide Catalog status filtering', () => {
   });
 
   it('refuses a trial entry the Project does not allow', () => {
-    const result = decide({ template: 'nextjs-app', surface: 'app' }, '--catalog', catalogWith({ DaisyUI: 'trial' }));
+    const result = decide({ template: 'nextjs-app', surface: 'app' }, '--catalog', catalogWith({ Astryx: 'trial' }));
 
     expect(result.code).toBe(1);
-    expect(result.stderr).toContain('"DaisyUI", which is trial in the Catalog');
+    expect(result.stderr).toContain('"Astryx", which is trial in the Catalog');
   });
 
   it('cannot allow a watch entry as a trial', () => {

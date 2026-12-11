@@ -11,8 +11,8 @@ A new tool enters as `watch`. Gallery pieces are copied into Projects only, neve
 | name | kind | status | purpose | link | license | last_reviewed |
 | --- | --- | --- | --- | --- | --- | --- |
 | Stageshow | skill | adopted | Faux product UI for marketing visuals: hero and feature-card stills and cursor demos, rendered in a separate React sandbox into static images or video (do not add React to an Astro site). | https://github.com/benjitaylor/skills/tree/main/stageshow | MIT; the bundled example artwork is excluded | 2026-11-21 |
-| DaisyUI | css-framework | adopted | Component classes on Tailwind for the Next.js app Template. | https://daisyui.com | MIT | 2026-11-21 |
-| Astryx | design-system | trial | React component system for apps and dashboards (package @astryxdesign/core, beta). Needs client-side React, so never inside an Astro site. Trial verdict (#17): conditional pass. Stays trial until #38 ships the strict lint rule, globals.css imported first, a form wrapper for the field workarounds and a VND Intl helper. | https://astryx.atmeta.com | MIT | 2026-12-10 |
+| DaisyUI | css-framework | rejected | Component classes on Tailwind; replaced by Astryx in the Next.js app Template (#43). | https://daisyui.com | MIT | 2026-12-11 |
+| Astryx | design-system | adopted | React component system for apps and dashboards (package @astryxdesign/core, beta). Needs client-side React, so never inside an Astro site. Adopted in the Next.js app Template (#43) with strict ESLint rules, globals.css load-order guard, form wrapper, VND Intl helper and Monday week start. | https://astryx.atmeta.com | MIT | 2026-12-11 |
 | Vercel UI SDK | behaviour-library | watch | Headless UI behaviours (focus, keyboard navigation, popups, ARIA) with adapters per framework (beta). | https://github.com/vercel-labs/ui | Apache-2.0 | 2026-11-21 |
 | 21st.dev | gallery | reference | Community React component gallery to copy pieces from. | https://21st.dev | Varies by author; check each component before copying | 2026-11-21 |
 | Magic UI | gallery | reference | Animated React and Tailwind components to copy into a Project. | https://magicui.design | MIT | 2026-11-21 |
