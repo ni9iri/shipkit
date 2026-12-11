@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { basename, join, relative, resolve, sep } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BRAND_ADAPTERS } from '../adapters/registry.ts';
 import { AGENTS_PATH, renderUiSection, withUiSection } from '../agents-section.ts';
@@ -47,7 +47,7 @@ type TokenPlan = { brand: BrandRecord | undefined; writes: FileWrite[] };
 
 function recordedContractPath(projectDir: string, brandPath: string): string {
   const rel = relative(resolve(projectDir), resolve(brandPath));
-  if (rel !== '' && !rel.startsWith('..') && !rel.startsWith(sep)) {
+  if (rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)) {
     return rel.split(sep).join('/');
   }
   return `${basename(brandPath)} (outside project)`;

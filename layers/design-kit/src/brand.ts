@@ -57,8 +57,9 @@ const FONTSOURCE_PACKAGE = /^@fontsource(-variable)?\/[a-z0-9-]+$/;
 const FONTSOURCE_FILE = /^[a-z0-9-]+\.woff2?$/;
 const FONT_URL = /^\/[A-Za-z0-9._/-]+\.woff2?$/;
 const FONT_WEIGHT = /^[1-9]00( [1-9]00)?$/;
-const UNICODE_RANGE =
-  /^U\+([0-9A-Fa-f]{1,6}(-[0-9A-Fa-f]{1,6})?|[0-9A-Fa-f]{0,5}\?{1,6})(\s*,\s*U\+([0-9A-Fa-f]{1,6}(-[0-9A-Fa-f]{1,6})?|[0-9A-Fa-f]{0,5}\?{1,6}))*$/;
+const URANGE_ITEM =
+  'U\\+(?:[0-9A-Fa-f]{1,6}(?:-[0-9A-Fa-f]{1,6})?|(?:[0-9A-Fa-f]{0,5}\\?|[0-9A-Fa-f]{0,4}\\?{2}|[0-9A-Fa-f]{0,3}\\?{3}|[0-9A-Fa-f]{0,2}\\?{4}|[0-9A-Fa-f]?\\?{5}|\\?{6}))';
+const UNICODE_RANGE = new RegExp(`^${URANGE_ITEM}(?:[ \\t]*,[ \\t]*${URANGE_ITEM})*$`);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -100,6 +101,14 @@ type FieldCheck<T> = Check<T> | { readonly optional: true; readonly check: Check
 
 function optional<T>(check: Check<T>): FieldCheck<T | undefined> {
   return { optional: true, check: check as Check<T | undefined> };
+}
+
+function array<T>(check: Check<T>): Check<T[]> {
+  return (value, path, problems) => {
+    if (!Array.isArray(value)) return fail(problems, path, 'expected a list');
+    const items = value.map((item, index) => check(item, `${path}[${index}]`, problems));
+    return items.every((item) => item !== undefined) ? (items as T[]) : undefined;
+  };
 }
 
 function list<T>(check: Check<T>): Check<T[]> {
@@ -179,7 +188,7 @@ const fontSource: Check<FontSource> = (value, path, problems) => {
     return fields<FontSource & { type: 'fontsource' }>({
       type: literal('fontsource'),
       package: pattern(FONTSOURCE_PACKAGE, 'a Fontsource package such as "@fontsource-variable/inter"'),
-      preload: optional(list(fontsourceFile)),
+      preload: optional(array(fontsourceFile)),
     })(value, path, problems);
   }
   if (type === 'self-hosted') {
@@ -265,19 +274,19 @@ function describeFont(font: FontFamily): string {
 export function brandTokens(brand: Brand): ReadonlyMap<string, string> {
   const map = new Map<string, string>();
   map.set('themeColor', brand.themeColor);
-  for (const [name, value] of Object.entries(brand.colors.light).sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [name, value] of Object.entries(brand.colors.light).sort(([a], [b]) => compareCodeUnit(a, b))) {
     map.set(`colors.light.${name}`, value);
   }
-  for (const [name, value] of Object.entries(brand.colors.dark).sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [name, value] of Object.entries(brand.colors.dark).sort(([a], [b]) => compareCodeUnit(a, b))) {
     map.set(`colors.dark.${name}`, value);
   }
-  for (const [role, font] of Object.entries(brand.fonts).sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [role, font] of Object.entries(brand.fonts).sort(([a], [b]) => compareCodeUnit(a, b))) {
     map.set(`fonts.${role}`, describeFont(font));
   }
-  for (const [name, value] of Object.entries(brand.radii).sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [name, value] of Object.entries(brand.radii).sort(([a], [b]) => compareCodeUnit(a, b))) {
     map.set(`radii.${name}`, value);
   }
-  for (const [name, value] of Object.entries(brand.spacing).sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [name, value] of Object.entries(brand.spacing).sort(([a], [b]) => compareCodeUnit(a, b))) {
     map.set(`spacing.${name}`, value);
   }
   return map;

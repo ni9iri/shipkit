@@ -10,7 +10,6 @@ const BEGIN = '<!-- BEGIN:shipkit-ui -->';
 const END = '<!-- END:shipkit-ui -->';
 
 export function renderUiSection(decision: Decision, entries: readonly CatalogEntry[], adrNumber: number): string {
-  const astroOnly = decision.surfaces.every((surface) => surface.stack.startsWith('astro-site'));
   return [
     BEGIN,
     '',
@@ -25,21 +24,13 @@ export function renderUiSection(decision: Decision, entries: readonly CatalogEnt
       : [
           'Build UI with these tools, and read their docs before using one:',
           '',
-          ...entries.map((entry) => entryLine(entry, astroOnly)),
+          ...entries.map((entry) => `- [${entry.name}](${entry.link}) (${entry.kind}): ${entry.purpose}`),
           '',
         ]),
     'Add no other UI library. Changing the stack takes `design-kit apply --redesign`, which writes a new UI ADR.',
     '',
     END,
   ].join('\n');
-}
-
-function entryLine(entry: CatalogEntry, astroOnly: boolean): string {
-  const base = `- [${entry.name}](${entry.link}) (${entry.kind}): ${entry.purpose}`;
-  if (astroOnly && entry.kind === 'skill') {
-    return `${base} Use it offline in a separate sandbox to produce static assets; do not install React or any component library into this Astro site.`;
-  }
-  return base;
 }
 
 function surfaceLine({ surface, stack, adapter }: SurfaceDecision): string {

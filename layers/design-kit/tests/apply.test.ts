@@ -107,7 +107,7 @@ describe('apply writes the UI section in AGENTS.md', () => {
     expect(agents).toContain('[UI ADR 0001](docs/adr/0001-ui-stack.md)');
     expect(agents).toContain('- **content-site**: astro-site tokens and primitives');
     expect(agents).toContain('[Stageshow](https://github.com/benjitaylor/skills/tree/main/stageshow) (skill)');
-    expect(agents).toContain('do not install React or any component library into this Astro site');
+    expect(agents).toContain('do not add React to an Astro site');
   });
 
   it('keeps one section across runs and leaves the text outside the markers unchanged', () => {

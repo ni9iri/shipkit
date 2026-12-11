@@ -1,11 +1,11 @@
 import contract from '../../brand.json';
 
-interface FontFile {
+export interface FontFile {
   readonly url: string;
   readonly preload?: boolean;
 }
 
-interface FontRole {
+export interface FontRole {
   readonly family: string;
   readonly source: {
     readonly type: string;
@@ -16,7 +16,7 @@ interface FontRole {
 }
 
 /** The parts of the Brand contract (`brand.json`) the site reads at build time. `design-kit apply` validated it. */
-interface BrandContract {
+export interface BrandContract {
   readonly name: string;
   readonly themeColor: string;
   readonly fonts: Readonly<Record<string, FontRole>>;
@@ -39,27 +39,27 @@ const fontsourceFiles = import.meta.glob<string>(
   { query: '?url', import: 'default', eager: true },
 );
 
-function fontsourceFile(pkg: string, filename: string): string {
-  const href = fontsourceFiles[`/node_modules/${pkg}/files/${filename}`];
+function fontsourceFile(pkg: string, filename: string, files: Readonly<Record<string, string>>): string {
+  const href = files[`/node_modules/${pkg}/files/${filename}`];
   if (href === undefined) {
     throw new Error(
-      `brand.json: font file "${filename}" in "${pkg}" was not found. Check the filename or run \`npm install --save-exact ${pkg}\``,
+      `brand.json: font file "${filename}" in "${pkg}" was not found (only installed packages' default-weight normal .woff2 files are eligible for preload). Check the filename or run \`npm install --save-exact ${pkg}\``,
     );
   }
   return href;
 }
 
-function defaultFontsourceFile(pkg: string): string {
+function defaultFontsourceFile(pkg: string, files: Readonly<Record<string, string>>): string {
   const id = pkg.split('/')[1];
   const weight = pkg.startsWith('@fontsource-variable/') ? 'wght' : '400';
-  return fontsourceFile(pkg, `${id}-latin-${weight}-normal.woff2`);
+  return fontsourceFile(pkg, `${id}-latin-${weight}-normal.woff2`, files);
 }
 
-function preloadHrefs(role: string, { source }: FontRole): readonly string[] {
+function preloadHrefs(role: string, { source }: FontRole, files: Readonly<Record<string, string>>): readonly string[] {
   if (source.type === 'fontsource' && source.package !== undefined) {
     const pkg = source.package;
-    if (source.preload !== undefined) return source.preload.map((file) => fontsourceFile(pkg, file));
-    return [defaultFontsourceFile(pkg)];
+    if (source.preload !== undefined) return source.preload.map((file) => fontsourceFile(pkg, file, files));
+    return [defaultFontsourceFile(pkg, files)];
   }
   if (source.type === 'self-hosted' && source.files !== undefined && source.files.length > 0) {
     const hasExplicit = source.files.some((file) => file.preload !== undefined);
@@ -67,6 +67,16 @@ function preloadHrefs(role: string, { source }: FontRole): readonly string[] {
     return [source.files[0].url];
   }
   throw new Error(`brand.json: fonts.${role}.source has no font file to preload`);
+}
+
+/** Computes the font preloads declared by a Brand contract against a map of Fontsource asset URLs. */
+export function resolveFontPreloads(
+  fonts: Readonly<Record<string, FontRole>>,
+  files: Readonly<Record<string, string>> = fontsourceFiles,
+): readonly FontPreload[] {
+  return Object.entries(fonts).flatMap(([role, font]) =>
+    preloadHrefs(role, font, files).map((href) => ({ role, family: font.family, href })),
+  );
 }
 
 function lengthPx(name: string, value: string): number {
@@ -78,9 +88,7 @@ function lengthPx(name: string, value: string): number {
 export const themeColor = brand.themeColor;
 
 /** Preloaded font files declared by each font role in the Brand contract (or the role's default face when omitted). */
-export const fontPreloads: readonly FontPreload[] = Object.entries(brand.fonts).flatMap(([role, font]) =>
-  preloadHrefs(role, font).map((href) => ({ role, family: font.family, href })),
-);
+export const fontPreloads: readonly FontPreload[] = resolveFontPreloads(brand.fonts, fontsourceFiles);
 
 /** `--spacing-gutter` in px: the side padding of every section and the gap between grid columns. */
 export const gutterPx = lengthPx('spacing.gutter', brand.spacing.gutter);

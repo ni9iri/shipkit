@@ -185,6 +185,17 @@ describe('apply with the tailwind-theme Adapter', () => {
     expect(css).toContain('unicode-range: U+0000-00FF, U+0131;');
     expect(css).toContain('unicode-range: U+0102-0103, U+1EA0-1EF9;');
   });
+
+  it('allows opting out of fontsource preloads with an empty list', () => {
+    const brand = brandWith((b) => {
+      b.fonts.body.source.preload = [];
+    });
+    const project = fixtureProject({ 'brand.json': brand });
+
+    const result = runCli(['apply', '--project', project, ...DECISION], { env: ENV });
+
+    expect(result.code).toBe(0);
+  });
 });
 
 describe('apply refuses an invalid Brand contract', () => {
@@ -208,6 +219,16 @@ describe('apply refuses an invalid Brand contract', () => {
       'fonts.heading.source.files[0].unicodeRange:',
     ],
     [
+      'a multi-line unicodeRange',
+      (b: Json) => (b.fonts.heading.source.files[0].unicodeRange = 'U+0000-00FF,\nU+0131'),
+      'fonts.heading.source.files[0].unicodeRange:',
+    ],
+    [
+      'an overly long wildcard unicodeRange',
+      (b: Json) => (b.fonts.heading.source.files[0].unicodeRange = 'U+12345??????'),
+      'fonts.heading.source.files[0].unicodeRange:',
+    ],
+    [
       'a non-boolean self-hosted preload',
       (b: Json) => (b.fonts.heading.source.files[0].preload = 'yes'),
       'fonts.heading.source.files[0].preload: "yes" is not a boolean',
@@ -218,9 +239,9 @@ describe('apply refuses an invalid Brand contract', () => {
       'fonts.body.source.preload[0]: "../secret.woff2" is not a Fontsource .woff2 or .woff filename',
     ],
     [
-      'an empty fontsource preload list',
-      (b: Json) => (b.fonts.body.source.preload = []),
-      'fonts.body.source.preload: expected a non-empty list',
+      'a non-array fontsource preload',
+      (b: Json) => (b.fonts.body.source.preload = 'inter-latin-wght-normal.woff2'),
+      'fonts.body.source.preload: expected a list',
     ],
   ])('exits 1 for %s, naming the field and writing nothing', (_, change, message) => {
     const brand = brandWith(change);
