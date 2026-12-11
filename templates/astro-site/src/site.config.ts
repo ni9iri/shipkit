@@ -1,7 +1,8 @@
+import contract from '../brand.json' with { type: 'json' };
 import { defineSite } from './lib/site.ts';
 
 export default defineSite({
-  brand: { name: 'Example Studio', shareImage: '/share.png' },
+  brand: { name: contract.name, shareImage: '/share.png' },
   domain: 'example.com',
   worker: 'example-studio',
   robots: 'default',

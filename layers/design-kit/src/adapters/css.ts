@@ -62,6 +62,7 @@ export function fontLoading(brand: Brand): string[] {
             ['font-weight', file.weight],
             ['font-style', file.style],
             ['font-display', 'swap'],
+            ...(file.unicodeRange === undefined ? [] : ([['unicode-range', file.unicodeRange]] as const)),
           ]),
         )
       : [],

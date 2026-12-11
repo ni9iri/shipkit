@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import contract from '../brand.json';
+import { type FontRole, resolveFontPreloads } from '../src/lib/brand.ts';
 import { fetchHtml, fetchPath } from './support/http.ts';
 import { builtPages } from './support/pages.ts';
 
@@ -44,7 +45,7 @@ describe.each(builtPages())('fonts on %s', (path) => {
     }
   });
 
-  it('preload one face of each font role in the Brand contract, as the @font-face rules request it', async () => {
+  it('preload the declared font files in the Brand contract, as the @font-face rules request them', async () => {
     const { $, css } = await pageWithCss(path);
     const faces = fontFaces(css);
     const preloads = $('link[rel="preload"][as="font"]').toArray();
@@ -54,11 +55,17 @@ describe.each(builtPages())('fonts on %s', (path) => {
       expect($(el).attr('crossorigin'), `${href} is fetched in CORS mode, like @font-face`).toBeDefined();
       return faces.get(href);
     });
-    expect(families.sort()).toEqual(
-      Object.values(contract.fonts)
-        .map((font) => font.family)
-        .sort(),
-    );
+    const expectedFamilies = Object.values(contract.fonts as Record<string, FontRole>).flatMap((font) => {
+      if (font.source.type === 'fontsource') {
+        const count = font.source.preload ? font.source.preload.length : 1;
+        return Array.from({ length: count }, () => font.family);
+      }
+      const files = font.source.files ?? [];
+      const hasExplicit = files.some((file) => file.preload !== undefined);
+      const count = hasExplicit ? files.filter((file) => file.preload === true).length : Math.min(files.length, 1);
+      return Array.from({ length: count }, () => font.family);
+    });
+    expect(families.sort()).toEqual(expectedFamilies.sort());
     for (const el of preloads) {
       expect((await fetchPath($(el).attr('href') ?? '')).status).toBe(200);
     }
@@ -67,5 +74,106 @@ describe.each(builtPages())('fonts on %s', (path) => {
   it('sets the browser theme colour from the Brand contract', async () => {
     const { $ } = await fetchHtml(path);
     expect($('meta[name="theme-color"]').attr('content')).toBe(contract.themeColor);
+  });
+});
+
+describe('resolveFontPreloads', () => {
+  const mockFontsource = {
+    '/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2': '/_astro/inter-latin.woff2',
+    '/node_modules/@fontsource-variable/inter/files/inter-vietnamese-wght-normal.woff2': '/_astro/inter-vi.woff2',
+  };
+
+  it('preloads multiple declared fontsource and self-hosted subsets', () => {
+    const preloads = resolveFontPreloads(
+      {
+        body: {
+          family: 'Inter Variable',
+          source: {
+            type: 'fontsource',
+            package: '@fontsource-variable/inter',
+            preload: ['inter-latin-wght-normal.woff2', 'inter-vietnamese-wght-normal.woff2'],
+          },
+        },
+        heading: {
+          family: 'Display',
+          source: {
+            type: 'self-hosted',
+            files: [
+              { url: '/fonts/display-latin.woff2', preload: true },
+              { url: '/fonts/display-vi.woff2', preload: true },
+              { url: '/fonts/display-bold.woff2', preload: false },
+            ],
+          },
+        },
+      },
+      mockFontsource,
+    );
+    expect(preloads).toEqual([
+      { role: 'body', family: 'Inter Variable', href: '/_astro/inter-latin.woff2' },
+      { role: 'body', family: 'Inter Variable', href: '/_astro/inter-vi.woff2' },
+      { role: 'heading', family: 'Display', href: '/fonts/display-latin.woff2' },
+      { role: 'heading', family: 'Display', href: '/fonts/display-vi.woff2' },
+    ]);
+  });
+
+  it('allows opting out of preloads with preload: false or preload: []', () => {
+    const preloads = resolveFontPreloads(
+      {
+        body: {
+          family: 'Inter Variable',
+          source: { type: 'fontsource', package: '@fontsource-variable/inter', preload: [] },
+        },
+        heading: {
+          family: 'Display',
+          source: {
+            type: 'self-hosted',
+            files: [{ url: '/fonts/display.woff2', preload: false }],
+          },
+        },
+      },
+      mockFontsource,
+    );
+    expect(preloads).toEqual([]);
+  });
+
+  it('falls back to the default latin/first face when preload is omitted', () => {
+    const preloads = resolveFontPreloads(
+      {
+        body: {
+          family: 'Inter Variable',
+          source: { type: 'fontsource', package: '@fontsource-variable/inter' },
+        },
+        heading: {
+          family: 'Display',
+          source: {
+            type: 'self-hosted',
+            files: [{ url: '/fonts/display-400.woff2' }, { url: '/fonts/display-700.woff2' }],
+          },
+        },
+      },
+      mockFontsource,
+    );
+    expect(preloads).toEqual([
+      { role: 'body', family: 'Inter Variable', href: '/_astro/inter-latin.woff2' },
+      { role: 'heading', family: 'Display', href: '/fonts/display-400.woff2' },
+    ]);
+  });
+
+  it('throws a clear error when a declared fontsource file is unavailable', () => {
+    expect(() =>
+      resolveFontPreloads(
+        {
+          body: {
+            family: 'Inter Variable',
+            source: {
+              type: 'fontsource',
+              package: '@fontsource-variable/inter',
+              preload: ['inter-latin-wght-italic.woff2'],
+            },
+          },
+        },
+        mockFontsource,
+      ),
+    ).toThrow(/default-weight normal \.woff2/);
   });
 });

@@ -84,7 +84,7 @@ The ShipKit design kit writes this section and `design-kit apply` replaces it. T
 
 Build UI with these tools, and read their docs before using one:
 
-- [Stageshow](https://github.com/benjitaylor/skills/tree/main/stageshow) (skill): Faux product UI for marketing visuals: hero and feature-card stills and cursor demos, built as React components.
+- [Stageshow](https://github.com/benjitaylor/skills/tree/main/stageshow) (skill): Faux product UI for marketing visuals: hero and feature-card stills and cursor demos, rendered in a separate React sandbox into static images or video (do not add React to an Astro site).
 
 Add no other UI library. Changing the stack takes `design-kit apply --redesign`, which writes a new UI ADR.
 
