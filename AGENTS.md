@@ -21,3 +21,70 @@ The five default triage labels, each label string equal to its role name. See `d
 ### Domain docs
 
 Single-context: `GLOSSARY.md` at the repo root and `docs/adr/` for ADRs. See `docs/agents/domain.md`.
+
+## Astryx
+
+The app UI is Astryx 0.7.22 on its neutral theme. Where the generated block below differs, these rules win: no `className` or `style` on Astryx components, even with Tailwind.
+
+### Load order trap
+
+`src/app/layout.tsx` imports `./globals.css` first, before `./providers` (which imports `src/astryx-themes.ts` and the theme CSS). In any other order Tailwind preflight overrides `astryx-base`, and every Button loses its background, padding and radius. Neither the Astryx docs nor `astryx doctor` warn about it. `astryx/globals-css-first` fails lint on the wrong order, and `e2e/smoke.mjs` checks a Button's computed styles.
+
+### Lint rules (`eslint/astryx-rules.mjs`, tested by `npm test`)
+
+- `astryx/no-style-props`: no `className`, `style`, `xstyle` (or the `container*`/`control*` variants) on anything imported from `@astryxdesign/*`.
+- `astryx/no-layout-elements`: no raw `<div>` or `<span>` in `src/app` and `src/components`. Use VStack, HStack, Grid, Center or Text.
+- `astryx/week-starts-on`: every Astryx calendar passes `weekStartsOn`. Astryx starts weeks on Sunday in every locale.
+- `no-restricted-imports`: `TextInput`, `NumberInput` and `DateInput` are imported only by `src/components/form`.
+- `astryx/disable-needs-reason`: an exception is `// eslint-disable-next-line <rule> -- <reason>`, one line at a time. Add every one to the list below.
+
+### Exceptions
+
+Per-line disables: none yet. Record each as `file:line, rule, reason`.
+
+Recorded workarounds, each to drop when an Astryx release fixes its bug:
+
+| Where | What | Why |
+| --- | --- | --- |
+| `src/lib/intl.ts` | `formatVnd` with `Intl.NumberFormat("vi-VN", {style: "currency", currency: "VND"})` | Astryx has no currency formatter. Use it in `Text`, `Table` cells and `VndField` |
+| `src/lib/intl.ts` | `weekStartsOn(locale)`, `"mon"` for `vi` | Astryx ignores the locale's week start |
+| `src/components/form` `DateField` | A hidden `<input>` carries the ISO date | `DateInput` and `FileInput` have no `htmlName` |
+| `src/components/form` `NumberField` | Always sets `formatValue` | Without it NumberInput posts `1,5` while focused and `1.5` after blur |
+| `src/components/form` `NumberField` | `min`/`max` checked by `Form`, never passed to NumberInput | NumberInput clamps out-of-range values silently |
+| `src/components/form` all fields | Read-only (DateField: disabled) until hydration; `SubmitButton` disabled until then | Astryx wipes text typed before hydration |
+
+Forms use `Form`, `SubmitButton` and the fields in `src/components/form`; `VndField` takes whole đồng. `/examples/form` shows them in vi-VN under `next dev` and answers 404 in production. The app locale is `config.locale` in `src/config.ts`.
+
+<!-- ASTRYX:START -->
+Astryx v0.7.22 · 178 components
+CLI: run every command as `npx astryx <cmd>` (shown below as `astryx ...`).
+
+SETUP (once, in app entry e.g. main.tsx) — without these, components render unstyled:
+  import "@astryxdesign/core/reset.css";
+  import "@astryxdesign/core/astryx.css";
+
+WORKFLOW — start every page from a template, never from scratch:
+1. `astryx build "<idea>"` — names the template to scaffold from and the parts it lacks.
+2. `astryx template <name> <path>` — scaffold it; keep its frame, gap and padding; replace the content.
+3. `astryx component <Name>` to read props before using one; `astryx template <Block>` prints a block example to read for a part it lacks. Astryx names differ from other libraries: buttons, badges, tokens and tabs take their text in `label` (Text, Heading and Link take children), booleans start with `is` or `has` (`isOpen`, `isDisabled`), and every input takes `value` and `onChange`.
+Changing an existing page? Keep it: skip step 2 and add components inside its sections; read a block example when it helps.
+Before you deliver a build, run `astryx doctor --built <dir>`; don't deliver it if it fails.
+When asked to share a page as one file, run `astryx experimental export <page.tsx>`: the file opens anywhere and its controls work; `--reverse` gets the source back.
+
+RULES:
+- No <div> — components handle all layout and spacing.
+- Read `astryx docs layout` before changing a template's frame.
+- Dense data = rows (Table, List/Item), not Card-wrapped lists. Badge = counts only.
+- Style with component props first, then Tailwind utilities backed by tokens. No raw hex/px.
+- Palettes and custom colors go through the theme, never :root overrides; so does a denser or roomier app, never gap and padding changes page by page. A change to one kind of part (the sidebar, its selected item, the gaps in a form) is a theme change too, not props on one page. Run `astryx theme add <slug>` to import; in code, extend an imported theme to customize it; `theme eject <slug>` only forks source. See `astryx docs theme`.
+- SELF-CHECK: re-read the file; replace any style={{…}}, raw <div>/<span>, imported .css/@apply, or hardcoded/arbitrary value (bg-[#fff], p-[13px]) with the component or a token-backed utility.
+
+`astryx help` lists every command. Key ones beyond the workflow:
+  search "<query>"   find any component / hook / doc / template
+  discover <words>   integrations you could add
+  docs <topic>       getting-started, principles, tokens, theme … (`astryx docs` lists all)
+  docs cli           commands and API reference
+  docs authoring     build an integration package, and every field it holds
+  upgrade --from <old version> --apply   run after a dependency bump
+To remove this block, run `astryx init --remove-agents`, which removes it from the agent files at the project root and in the folder you run it in; from any other file it leaves, delete everything from ASTRYX:START to ASTRYX:END.
+<!-- ASTRYX:END -->
