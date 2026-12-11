@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { catalogMarkdown, fixtureProject, readTree } from './support/project.ts';
 import { runCli } from './support/run-cli.ts';
@@ -12,8 +13,10 @@ const END = '<!-- END:shipkit-ui -->';
 
 const DECISION = ['--template', 'astro-site', '--surface', 'content-site', '--look', 'client'];
 
+const EXAMPLE_BRAND = fileURLToPath(new URL('../brand.example.json', import.meta.url));
+
 const apply = (project: string, extra: string[] = [], env: Record<string, string> = ENV, today = '2026-12-10') =>
-  runCli(['apply', '--project', project, ...DECISION, '--today', today, ...extra], { env });
+  runCli(['apply', '--project', project, ...DECISION, '--today', today, '--brand', EXAMPLE_BRAND, ...extra], { env });
 
 const STAGESHOW_TRIAL = `| Stageshow | skill | trial | Faux UI visuals. | https://example.com/stageshow | MIT | 2026-11-21 |`;
 

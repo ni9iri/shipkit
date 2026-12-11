@@ -1,3 +1,4 @@
+import { tokenFile } from './adapters/registry.ts';
 import type { CatalogEntry } from './catalog.ts';
 import type { IsoDate } from './date.ts';
 import { CheckError } from './errors.ts';
@@ -86,6 +87,12 @@ export function renderUiAdr({ number, input, decision, entries, commit, today }:
     '',
     '## Consequences',
     '',
+    ...decision.surfaces.flatMap(({ surface, adapter }) => {
+      const output = tokenFile(adapter);
+      return output === undefined
+        ? []
+        : [`- The ${surface} tokens live in \`${output}\`, generated from the Brand contract by the \`${adapter}\` Adapter.`];
+    }),
     '- The UI section in `AGENTS.md` names these tools for agents, and `design-kit apply` keeps it current.',
     '- Changing the stack takes a new UI ADR that replaces this one.',
     '',

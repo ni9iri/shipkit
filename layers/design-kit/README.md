@@ -1,6 +1,6 @@
 # Design kit
 
-The design kit Layer of ShipKit. It decides which UI stack a Project uses and writes the outputs into the Project: a UI ADR and a UI section in `AGENTS.md`, and from later tickets the Brand contract tokens through an Adapter. A Project copies these files and owns them from then on.
+The design kit Layer of ShipKit. It decides which UI stack a Project uses and writes the outputs into the Project: the Brand contract tokens through an Adapter, a UI ADR and a UI section in `AGENTS.md`. A Project copies these files and owns them from then on.
 
 The rules read the [Catalog](catalog.md), the UI tools the design kit knows about and their status. Edit it by hand; keep its single table in the documented columns.
 
@@ -13,7 +13,7 @@ npm ci
 node bin/design-kit.ts decide --template astro-site --surface content-site --look client
 node bin/design-kit.ts decide --template astro-site --surface content-site --look client --json
 node bin/design-kit.ts catalog check
-node bin/design-kit.ts apply --project ../my-site --template astro-site --surface content-site --look client
+node bin/design-kit.ts apply --project ../my-site --template astro-site --surface content-site --look client --brand brand.example.json
 node bin/design-kit.ts --help
 ```
 
@@ -30,16 +30,49 @@ node bin/design-kit.ts --help
 | `nextjs-app` | `app` | any | DaisyUI (`tailwind-theme`); Astryx in its neutral theme once adopted, or with `--allow-trial Astryx` while a trial |
 | `none` | `server-rendered` | any | Brand contract as plain CSS (`plain-css`), no Catalog entries |
 
-Exit codes: 0 success, 1 a check or validation failure (an invalid Catalog, a refused entry), 2 a usage error (a missing or unknown input, named with its allowed values, or a combination no decision rule covers).
+Exit codes: 0 success, 1 a check or validation failure (an invalid Catalog or Brand contract, a refused entry), 2 a usage error (a missing or unknown input, named with its allowed values, or a combination no decision rule covers).
 
 Every command takes `--catalog <path>` (default: `catalog.md` here), `--today <YYYY-MM-DD>` (default: the current date) and `--json`.
 
 ## What `apply` writes
 
-`apply` takes the `decide` flags plus `--project <dir>`. It checks every input and reads the Project before it writes anything, so a failure leaves the Project untouched. Running it again with the same decision gives the same tree.
+`apply` takes the `decide` flags plus `--project <dir>`, and `--brand <path>` when the decision runs an Adapter. It checks every input and reads the Project before it writes anything, so a failure leaves the Project untouched. Running it again with the same decision gives the same tree.
 
 - `docs/adr/NNNN-ui-stack.md`, the UI ADR, numbered after the Project's highest ADR (`0001` when there are none). It records the inputs, the stack and Adapter per surface, the reason, the Catalog entries used with their status, and the ShipKit commit: `SHIPKIT_COMMIT` when set, else `git rev-parse HEAD` in this checkout. When the Project already has a UI ADR with the same decision, `apply` leaves it alone; when the decision differs, `apply` refuses.
+- The token file of each Adapter the decision runs, generated from the Brand contract. A rerun with a changed contract rewrites only this file.
 - A UI section in `AGENTS.md` between `<!-- BEGIN:shipkit-ui -->` and `<!-- END:shipkit-ui -->`, naming the chosen tools with their Catalog links and pointing at the UI ADR. A rerun replaces only the text between the markers. With no `AGENTS.md`, `apply` creates one holding only the section; with no markers, it appends the section.
+
+## Brand contract
+
+One JSON file per Project; [`brand.example.json`](brand.example.json) is a filled example. `apply` parses it into a typed model before any Adapter runs and rejects it with every bad field named by its JSON path (`colors.dark.accent: missing`), writing nothing. Unknown fields are errors.
+
+| Field | Value |
+| --- | --- |
+| `name` | Brand name, one line |
+| `themeColor` | CSS color for the browser UI (`<meta name="theme-color">`) |
+| `colors.light`, `colors.dark` | Color tokens, the same names in both. Required: `background`, `foreground`, `muted`, `muted-foreground`, `primary`, `primary-foreground`, `accent`, `accent-foreground`, `border` |
+| `fonts` | Font roles, each `{ family, fallback: [...], source }`. Required: `body`, `heading`. `source` is `{ "type": "fontsource", "package": "@fontsource-variable/inter" }` or `{ "type": "self-hosted", "files": [{ "url": "/fonts/x.woff2", "weight": "400", "style": "normal" }] }` |
+| `radii` | Radius lengths. Required: `sm`, `md`, `lg` |
+| `spacing` | Spacing lengths. Required: `gutter`, `stack`, `section` |
+
+Token names are lowercase letters and digits joined by `-`; any extra names pass through. Colors are hex or CSS color functions; lengths are `px`, `rem`, `em` or `%`.
+
+### Adapters
+
+An Adapter is a pure function from the parsed Brand contract to CSS text, registered in `src/adapters/registry.ts` as `BRAND_ADAPTERS[name] = { output, render }`, where `output` is the fixed path it writes in the Project. Every Adapter emits the same custom properties, built by `src/adapters/css.ts`:
+
+- `--theme-color`, `--color-<name>`, `--font-<role>` (the family then its fallbacks), `--radius-<name>`, `--spacing-<name>`.
+- Font loading first: an `@import` per Fontsource package and an `@font-face` per self-hosted file.
+- Dark mode as two rules that set `color-scheme: dark` and redefine every `--color-<name>`: one under `@media (prefers-color-scheme: dark)` on `:root:not([data-theme="light"])`, one on `:root[data-theme="dark"]`. The OS setting applies by default; `data-theme` on `<html>` forces either mode. Components use the token utilities (`bg-background`, `text-foreground`) and need no `dark:` variants.
+
+`tailwind-theme` writes `src/styles/brand.css`: the font loading, an `@theme static` block holding every token (`static` so each custom property exists even when no utility uses it), then the dark rules. Import it after Tailwind in the Project's global stylesheet:
+
+```css
+@import "tailwindcss";
+@import "./brand.css";
+```
+
+That gives utilities such as `bg-primary`, `font-heading`, `rounded-md` and `p-gutter`.
 
 ## Layout
 
@@ -48,6 +81,8 @@ Every command takes `--catalog <path>` (default: `catalog.md` here), `--today <Y
 - `src/cli.ts`: option parsing shared by every command, the `--catalog`/`--today`/`--json` context, and enum checks that raise usage errors.
 - `src/catalog.ts`: parses the Catalog table into typed entries, reporting every bad row with its line.
 - `src/project.ts`: reads the target Project and writes the planned files, reporting each as created, updated or unchanged.
+- `src/brand.ts`: the Brand contract model and its parser.
+- `src/adapters/`: the Adapter registry, the shared CSS builders and one file per Adapter.
 - `src/ui-adr.ts` and `src/agents-section.ts`: render the UI ADR and the `AGENTS.md` UI section.
 - `src/rules.ts`: the decision rules as a table of rows. The first row whose `when` matches the inputs wins; add a rule by adding a row above any broader one. A row with `usable` matches only when that entry is adopted, or is a trial passed with `--allow-trial`. The decision only uses adopted entries and the trial entries passed with `--allow-trial`.
 - `tests/`: vitest runs the real CLI as a process through `tests/support/run-cli.ts`, with temporary Project directories from `tests/support/project.ts`. Tests never import `src/`.

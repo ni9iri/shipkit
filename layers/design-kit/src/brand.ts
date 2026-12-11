@@ -1,0 +1,208 @@
+import { readFile } from 'node:fs/promises';
+import { CheckError, UsageError } from './errors.ts';
+
+export type CssColor = string & { readonly __brand: 'CssColor' };
+export type CssLength = string & { readonly __brand: 'CssLength' };
+
+export type Tokens<T> = Readonly<Record<string, T>>;
+
+export type FontFile = { url: string; weight: string; style: 'normal' | 'italic' };
+
+export type FontSource =
+  | { type: 'fontsource'; package: string }
+  | { type: 'self-hosted'; files: readonly FontFile[] };
+
+export type FontFamily = { family: string; fallback: readonly string[]; source: FontSource };
+
+export type Brand = {
+  name: string;
+  themeColor: CssColor;
+  colors: { light: Tokens<CssColor>; dark: Tokens<CssColor> };
+  fonts: Tokens<FontFamily>;
+  radii: Tokens<CssLength>;
+  spacing: Tokens<CssLength>;
+};
+
+export const REQUIRED_COLORS = [
+  'background',
+  'foreground',
+  'muted',
+  'muted-foreground',
+  'primary',
+  'primary-foreground',
+  'accent',
+  'accent-foreground',
+  'border',
+] as const;
+export const REQUIRED_FONTS = ['body', 'heading'] as const;
+export const REQUIRED_RADII = ['sm', 'md', 'lg'] as const;
+export const REQUIRED_SPACING = ['gutter', 'stack', 'section'] as const;
+
+type Problems = string[];
+type Check<T> = (value: unknown, path: string, problems: Problems) => T | undefined;
+
+const TOKEN_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+const COLOR =
+  /^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([-+.\w%\s,/]*\))$/;
+const LENGTH = /^(0|\d*\.?\d+(px|rem|em|%))$/;
+const FAMILY = /^[A-Za-z0-9][A-Za-z0-9 _-]*$/;
+const FONTSOURCE_PACKAGE = /^@fontsource(-variable)?\/[a-z0-9-]+$/;
+const FONT_URL = /^\/[A-Za-z0-9._/-]+\.woff2?$/;
+const FONT_WEIGHT = /^[1-9]00( [1-9]00)?$/;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const child = (path: string, key: string) => (path === '' ? key : `${path}.${key}`);
+
+const shown = (value: unknown) => (typeof value === 'string' ? `"${value}"` : JSON.stringify(value));
+
+function fail(problems: Problems, path: string, message: string): undefined {
+  problems.push(`${path}: ${message}`);
+  return undefined;
+}
+
+function pattern<T extends string>(regex: RegExp, expected: string): Check<T> {
+  return (value, path, problems) =>
+    typeof value === 'string' && regex.test(value) ? (value as T) : fail(problems, path, `${shown(value)} is not ${expected}`);
+}
+
+function literal<T extends string>(...allowed: T[]): Check<T> {
+  return (value, path, problems) =>
+    allowed.find((candidate) => candidate === value) ??
+    fail(problems, path, `${shown(value)} is not one of ${allowed.map((option) => `"${option}"`).join(', ')}`);
+}
+
+const text: Check<string> = (value, path, problems) =>
+  typeof value === 'string' && value.trim() !== '' && !/[\n\r]|\*\//.test(value)
+    ? value
+    : fail(problems, path, 'expected a one-line, non-empty string');
+
+const color = pattern<CssColor>(COLOR, 'a CSS color (hex, or rgb(), hsl(), oklch() and the like)');
+const length = pattern<CssLength>(LENGTH, 'a CSS length in px, rem, em or %');
+const family = pattern(FAMILY, 'a font family name of letters, digits, spaces, _ and -');
+
+function list<T>(check: Check<T>): Check<T[]> {
+  return (value, path, problems) => {
+    if (!Array.isArray(value) || value.length === 0) return fail(problems, path, 'expected a non-empty list');
+    const items = value.map((item, index) => check(item, `${path}[${index}]`, problems));
+    return items.every((item) => item !== undefined) ? (items as T[]) : undefined;
+  };
+}
+
+function fields<T extends object>(spec: { [K in keyof T]-?: Check<T[K]> }): Check<T> {
+  return (value, path, problems) => {
+    if (!isRecord(value)) return fail(problems, path || '(root)', 'expected an object');
+    const unknown = Object.keys(value).filter((key) => !Object.hasOwn(spec, key));
+    for (const key of unknown) fail(problems, child(path, key), 'unknown field');
+    const result: Record<string, unknown> = {};
+    let valid = unknown.length === 0;
+    for (const [key, check] of Object.entries(spec) as [string, Check<unknown>][]) {
+      const parsed =
+        Object.hasOwn(value, key) ? check(value[key], child(path, key), problems) : fail(problems, child(path, key), 'missing');
+      if (parsed === undefined) valid = false;
+      result[key] = parsed;
+    }
+    return valid ? (result as T) : undefined;
+  };
+}
+
+function tokens<T>(required: readonly string[], check: Check<T>): Check<Tokens<T>> {
+  return (value, path, problems) => {
+    if (!isRecord(value)) return fail(problems, path, 'expected an object of tokens');
+    let valid = true;
+    for (const name of required) {
+      if (Object.hasOwn(value, name)) continue;
+      fail(problems, child(path, name), 'missing');
+      valid = false;
+    }
+    const result: Record<string, T> = {};
+    for (const [name, raw] of Object.entries(value)) {
+      if (!TOKEN_NAME.test(name)) {
+        fail(problems, child(path, name), 'token name must be lowercase letters and digits, joined by -');
+        valid = false;
+        continue;
+      }
+      const parsed = check(raw, child(path, name), problems);
+      if (parsed === undefined) valid = false;
+      else result[name] = parsed;
+    }
+    return valid ? result : undefined;
+  };
+}
+
+const colorModes: Check<Brand['colors']> = (value, path, problems) => {
+  const modes = fields<Brand['colors']>({
+    light: tokens(REQUIRED_COLORS, color),
+    dark: tokens(REQUIRED_COLORS, color),
+  })(value, path, problems);
+  if (modes === undefined) return undefined;
+  const missing = [
+    ...Object.keys(modes.light).filter((name) => !Object.hasOwn(modes.dark, name)).map((name) => `dark.${name}`),
+    ...Object.keys(modes.dark).filter((name) => !Object.hasOwn(modes.light, name)).map((name) => `light.${name}`),
+  ];
+  for (const name of missing) fail(problems, child(path, name), 'missing; light and dark need the same color tokens');
+  return missing.length === 0 ? modes : undefined;
+};
+
+const fontSource: Check<FontSource> = (value, path, problems) => {
+  const type = isRecord(value) ? value.type : undefined;
+  if (type === 'fontsource') {
+    return fields<FontSource & { type: 'fontsource' }>({
+      type: literal('fontsource'),
+      package: pattern(FONTSOURCE_PACKAGE, 'a Fontsource package such as "@fontsource-variable/inter"'),
+    })(value, path, problems);
+  }
+  if (type === 'self-hosted') {
+    return fields<FontSource & { type: 'self-hosted' }>({
+      type: literal('self-hosted'),
+      files: list(
+        fields<FontFile>({
+          url: pattern(FONT_URL, 'a root-relative .woff2 or .woff path such as "/fonts/brand.woff2"'),
+          weight: pattern(FONT_WEIGHT, 'a font weight such as "400" or a range such as "100 900"'),
+          style: literal('normal', 'italic'),
+        }),
+      ),
+    })(value, path, problems);
+  }
+  if (!isRecord(value)) return fail(problems, path, 'expected an object');
+  return fail(problems, child(path, 'type'), `${shown(type)} is not one of "fontsource", "self-hosted"`);
+};
+
+const brand = fields<Brand>({
+  name: text,
+  themeColor: color,
+  colors: colorModes,
+  fonts: tokens(REQUIRED_FONTS, fields<FontFamily>({ family, fallback: list(family), source: fontSource })),
+  radii: tokens(REQUIRED_RADII, length),
+  spacing: tokens(REQUIRED_SPACING, length),
+});
+
+export class BrandError extends CheckError {
+  constructor(source: string, problems: readonly string[]) {
+    super([`Invalid Brand contract ${source}:`, ...problems.map((problem) => `  ${problem}`)].join('\n'));
+  }
+}
+
+export function parseBrand(json: string, source: string): Brand {
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch (error) {
+    throw new BrandError(source, [`not valid JSON: ${error instanceof Error ? error.message : String(error)}`]);
+  }
+  const problems: Problems = [];
+  const parsed = brand(value, '', problems);
+  if (parsed === undefined) throw new BrandError(source, problems);
+  return parsed;
+}
+
+export async function loadBrand(path: string): Promise<Brand> {
+  let json: string;
+  try {
+    json = await readFile(path, 'utf8');
+  } catch {
+    throw new UsageError(`--brand: cannot read ${path}.`);
+  }
+  return parseBrand(json, path);
+}

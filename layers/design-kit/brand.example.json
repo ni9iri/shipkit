@@ -1,0 +1,57 @@
+{
+  "name": "Example Studio",
+  "themeColor": "#1d4ed8",
+  "colors": {
+    "light": {
+      "background": "#ffffff",
+      "foreground": "#111827",
+      "muted": "#f3f4f6",
+      "muted-foreground": "#4b5563",
+      "primary": "#1d4ed8",
+      "primary-foreground": "#ffffff",
+      "accent": "#f59e0b",
+      "accent-foreground": "#111827",
+      "border": "#e5e7eb"
+    },
+    "dark": {
+      "background": "#0b1120",
+      "foreground": "#f9fafb",
+      "muted": "#1f2937",
+      "muted-foreground": "#9ca3af",
+      "primary": "#60a5fa",
+      "primary-foreground": "#0b1120",
+      "accent": "#fbbf24",
+      "accent-foreground": "#0b1120",
+      "border": "#374151"
+    }
+  },
+  "fonts": {
+    "body": {
+      "family": "Inter Variable",
+      "fallback": ["system-ui", "sans-serif"],
+      "source": { "type": "fontsource", "package": "@fontsource-variable/inter" }
+    },
+    "heading": {
+      "family": "Example Display",
+      "fallback": ["Georgia", "serif"],
+      "source": {
+        "type": "self-hosted",
+        "files": [
+          { "url": "/fonts/example-display-400.woff2", "weight": "400", "style": "normal" },
+          { "url": "/fonts/example-display-700.woff2", "weight": "700", "style": "normal" }
+        ]
+      }
+    }
+  },
+  "radii": {
+    "sm": "0.25rem",
+    "md": "0.5rem",
+    "lg": "1rem",
+    "full": "9999px"
+  },
+  "spacing": {
+    "gutter": "1.5rem",
+    "stack": "1rem",
+    "section": "6rem"
+  }
+}
