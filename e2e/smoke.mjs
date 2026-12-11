@@ -109,6 +109,11 @@ if (formPage.status === 200) {
   check("Out-of-range deposit blocks submit", null, await submitted());
   check("Out-of-range deposit shows a message", true, await page.getByTestId("example-form").getByText(/Must be at most/).isVisible());
 
+  await typeInto("Deposit", "1234567,89");
+  check("Fractional VND blocks submit (Astryx rejects it and would post nothing)", null, await submitted());
+  check("Fractional VND shows a message", true, await page.getByTestId("example-form").getByText("Enter a whole number").isVisible());
+  await typeInto("Deposit", "15.000.000");
+
   await page.getByRole("button", { name: /Chọn ngày|lịch/ }).first().click();
   const firstWeekday = await page.locator("[role=grid]").last().locator("[role=columnheader], th").first().innerText();
   check("Calendar week starts Monday for vi-VN", "T2", norm(firstWeekday));

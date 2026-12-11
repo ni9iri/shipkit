@@ -4,10 +4,14 @@ import nextTs from "eslint-config-next/typescript";
 import astryx from "./eslint/astryx-rules.mjs";
 
 // Astryx fields with workarounds in src/components/form; everything else imports the wrappers.
-const WRAPPED_FIELDS = ["TextInput", "NumberInput", "DateInput"].map((name) => ({
-  name: `@astryxdesign/core/${name}`,
-  message: "Use the wrapper in @/components/form/fields: it applies the Astryx 0.7.22 workarounds listed in AGENTS.md.",
-}));
+const WRAPPED_NAMES = ["TextInput", "NumberInput", "DateInput"];
+const WRAPPER_MESSAGE =
+  "Use the wrapper in @/components/form/fields: it applies the Astryx 0.7.22 workarounds listed in AGENTS.md.";
+const WRAPPED_FIELDS = [
+  ...WRAPPED_NAMES.map((name) => ({ name: `@astryxdesign/core/${name}`, message: WRAPPER_MESSAGE })),
+  // The package root re-exports the same components.
+  { name: "@astryxdesign/core", importNames: WRAPPED_NAMES, message: WRAPPER_MESSAGE },
+];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
