@@ -38,7 +38,7 @@ Answer "which UI tools?" from `dk decide`, not from fresh research. The rules us
 
 5. **Brand contract.** The Project keeps it at `brand.json` in its root. When it is missing, copy `$DK/brand.example.json` there and fill it from the brief and the brand's assets: name, theme color, light and dark colors, fonts with their loading source, radii, spacing. A `plain-css` Project has no bundler, so its fonts take a `self-hosted` source. Ask the user only for values you cannot find. The field rules are in `$DK/README.md`.
 
-6. **Apply.** Run `dk apply --project <dir> --brand <dir>/brand.json` with the same flags as `decide`. Show the files it lists as created, updated or unchanged. A Brand contract error names each bad field: fix those fields and rerun.
+6. **Apply.** Run `dk apply --project <dir> --brand <dir>/brand.json` with the same flags as `decide`. Show the files it lists as created, updated, restored or unchanged. `restored` means a token file differed from what the contract generates (a hand edit, or a header from an older design kit) and was rewritten. A Brand contract error names each bad field: fix those fields and rerun.
 
 7. **Wire the tokens** as the README's Adapters section says, then build the Project to confirm.
    - Install each Fontsource package the Brand contract names; serve each self-hosted font file at its URL.

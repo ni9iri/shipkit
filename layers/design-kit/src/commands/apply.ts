@@ -2,13 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { BRAND_ADAPTERS } from '../adapters/registry.ts';
 import { AGENTS_PATH, renderUiSection, withUiSection } from '../agents-section.ts';
-import { BrandError, loadBrand } from '../brand.ts';
+import { BrandError, brandHash, loadBrand } from '../brand.ts';
 import type { Catalog, CatalogEntry } from '../catalog.ts';
 import { type Command, parseOptions, SHARED_HELP, sharedContext } from '../cli.ts';
 import { CheckError, UsageError } from '../errors.ts';
 import { type FileResult, type FileWrite, openProject, writeProject } from '../project.ts';
 import type { Decision } from '../rules.ts';
-import { planUiAdr, readAdrs, renderUiAdr, type TokenState } from '../ui-adr.ts';
+import { type BrandRecord, planUiAdr, readAdrs, renderUiAdr, type TokenState } from '../ui-adr.ts';
 import { DECISION_HELP, DECISION_OPTIONS, decideFromOptions } from './decide.ts';
 
 const OPTIONS = {
@@ -38,11 +38,16 @@ function usedEntries(decision: Decision, catalog: Catalog): CatalogEntry[] {
   return catalog.filter((entry) => names.has(entry.name));
 }
 
-async function tokenWrites(decision: Decision, brandPath: string | undefined): Promise<FileWrite[]> {
+// Token files open with one generated /* ... */ comment line; its wording can change between design kit versions.
+const withoutHeader = (css: string) => css.replace(/^\/\*.*\*\/\n/, '');
+
+type TokenPlan = { brand: BrandRecord | undefined; writes: FileWrite[] };
+
+async function tokenWrites(decision: Decision, brandPath: string | undefined): Promise<TokenPlan> {
   const adapters = [...new Set(decision.surfaces.flatMap((surface) => surface.adapter ?? []))];
   if (adapters.length === 0) {
     if (brandPath !== undefined) throw new UsageError('--brand: the decision runs no Adapter, so it takes no Brand contract.');
-    return [];
+    return { brand: undefined, writes: [] };
   }
   if (brandPath === undefined) {
     throw new UsageError(`Missing --brand: the decision runs the ${adapters.join(', ')} Adapter, which needs a Brand contract.`);
@@ -55,11 +60,14 @@ async function tokenWrites(decision: Decision, brandPath: string | undefined): P
   });
   const problems = chosen.flatMap((adapter) => adapter.problems?.(brand) ?? []);
   if (problems.length > 0) throw new BrandError(brandPath, problems);
-  return chosen.map((adapter) => ({ path: adapter.output, content: adapter.render(brand) }));
+  return {
+    brand: { name: brand.name, hash: brandHash(brand) },
+    writes: chosen.map((adapter) => ({ path: adapter.output, content: adapter.render(brand) })),
+  };
 }
 
 const formatResults = (results: readonly FileResult[]) =>
-  results.map(({ path, status }) => `${status.padEnd(9)}  ${path}`).join('\n');
+  results.map(({ path, status, note }) => `${status.padEnd(9)}  ${path}${note ? ` (${note})` : ''}`).join('\n');
 
 export const applyCommand: Command = {
   name: 'apply',
@@ -73,10 +81,12 @@ plain-css writes public/brand.css), and a UI section in AGENTS.md between
 shipkit-ui markers. Every input is checked before any file is written, and
 running it again changes nothing.
 
-A Project whose UI ADR records a different decision, or whose token files
-a changed Brand contract would rewrite, needs --redesign. It
-writes a new UI ADR, marks the old one replaced by it, and regenerates the
-token files and the AGENTS.md section. It touches no other file.
+A Project whose UI ADR records a different decision or a different Brand
+contract hash needs --redesign. It writes a new UI ADR, marks the old one
+replaced by it, and regenerates the token files and the AGENTS.md section.
+It touches no other file. When the contract hash matches the UI ADR but a
+token file on disk differs from what the contract generates, plain apply
+restores the token file and reports it.
 
 The UI ADR records the ShipKit commit from SHIPKIT_COMMIT, or else from
 git rev-parse HEAD in the ShipKit checkout.
@@ -95,21 +105,25 @@ ${SHARED_HELP}`,
     const { input, catalog, decision } = await decideFromOptions(values, context);
     const commit = shipkitCommit();
     const entries = usedEntries(decision, catalog);
-    const tokens = await tokenWrites(decision, values.brand);
+    const { brand, writes: tokens } = await tokenWrites(decision, values.brand);
 
+    const driftedTokens = new Set<string>();
     const states = await Promise.all(
       tokens.map(async ({ path, content }): Promise<TokenState> => {
         const existing = await project.read(path);
         if (existing === undefined) return 'missing';
-        return existing === content ? 'unchanged' : 'changed';
+        if (existing === content) return 'unchanged';
+        driftedTokens.add(path);
+        return withoutHeader(existing) === withoutHeader(content) ? 'reworded' : 'changed';
       }),
     );
-    const tokenState = states.includes('changed') ? 'changed' : states.includes('missing') ? 'missing' : 'unchanged';
+    const tokenState = (['changed', 'missing', 'reworded'] as const).find((state) => states.includes(state)) ?? 'unchanged';
 
+    const adrs = await readAdrs(project);
     const adr = planUiAdr(
-      await readAdrs(project),
-      (number, replaces) => renderUiAdr({ number, replaces, input, decision, entries, commit, today: context.today }),
-      { redesign: values.redesign ?? false, tokens: tokenState },
+      adrs,
+      (number, replaces) => renderUiAdr({ number, replaces, input, decision, entries, brand, commit, today: context.today }),
+      { redesign: values.redesign ?? false, tokens: tokenState, brandHash: brand?.hash },
     );
     const section = renderUiSection(decision, entries, adr.number);
     const writes: FileWrite[] = [
@@ -118,7 +132,12 @@ ${SHARED_HELP}`,
       { path: AGENTS_PATH, content: withUiSection(await project.read(AGENTS_PATH), section) },
     ];
 
-    const results = await writeProject(project, writes);
+    const rawResults = await writeProject(project, writes);
+    const results: FileResult[] = rawResults.map((result) =>
+      adrs.current !== undefined && !adr.replaced && result.status === 'updated' && driftedTokens.has(result.path)
+        ? { ...result, status: 'restored', note: 'differs from what this contract generates' }
+        : result,
+    );
     console.log(context.json ? JSON.stringify({ decision, files: results }, null, 2) : formatResults(results));
   },
 };

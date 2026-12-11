@@ -4,9 +4,9 @@ import { UsageError } from './errors.ts';
 
 export type FileWrite = { path: string; content: string };
 
-export type FileStatus = 'created' | 'updated' | 'unchanged';
+export type FileStatus = 'created' | 'updated' | 'restored' | 'unchanged';
 
-export type FileResult = { path: string; status: FileStatus };
+export type FileResult = { path: string; status: FileStatus; note?: string };
 
 export type Project = {
   dir: string;

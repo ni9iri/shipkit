@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { CheckError, UsageError } from './errors.ts';
 
@@ -195,6 +196,23 @@ export function parseBrand(json: string, source: string): Brand {
   const parsed = brand(value, '', problems);
   if (parsed === undefined) throw new BrandError(source, problems);
   return parsed;
+}
+
+const compareCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, entry]) => entry !== undefined)
+      .sort(([a], [b]) => compareCodeUnit(a, b));
+    return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${canonicalJson(entry)}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export function brandHash(brand: Brand): string {
+  return `sha256:${createHash('sha256').update(canonicalJson(brand)).digest('hex')}`;
 }
 
 export async function loadBrand(path: string): Promise<Brand> {
