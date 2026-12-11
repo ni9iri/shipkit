@@ -12,8 +12,11 @@ Node 22.18 or later runs the TypeScript directly, with no build step.
 npm ci
 node bin/design-kit.ts decide --template astro-site --surface content-site --look client
 node bin/design-kit.ts decide --template astro-site --surface content-site --look client --json
+node bin/design-kit.ts catalog check
 node bin/design-kit.ts --help
 ```
+
+`catalog check` validates the Catalog and lists adopted and trial entries last reviewed more than 90 days before `--today` as stale. Stale entries are a report, not a failure: the check exits 0 and the `shipkit-ui` skill shows them at Project start.
 
 Exit codes: 0 success, 1 a check or validation failure (an invalid Catalog, a refused entry, no matching rule), 2 a usage error (a missing or unknown input, named with its allowed values).
 
@@ -22,7 +25,7 @@ Every command takes `--catalog <path>` (default: `catalog.md` here), `--today <Y
 ## Layout
 
 - `bin/design-kit.ts`: the dispatcher. Add a command by importing its module into `COMMANDS`; a name may be two words, as in `catalog check`.
-- `src/commands/<command>.ts`: one file per command, exporting a `Command` (name, summary, help, run). `decide.ts` exists; `catalog-check.ts` and `apply.ts` come next.
+- `src/commands/<command>.ts`: one file per command, exporting a `Command` (name, summary, help, run). `decide.ts` and `catalog-check.ts` exist; `apply.ts` comes next.
 - `src/cli.ts`: option parsing shared by every command, the `--catalog`/`--today`/`--json` context, and enum checks that raise usage errors.
 - `src/catalog.ts`: parses the Catalog table into typed entries, reporting every bad row with its line.
 - `src/rules.ts`: the decision rules as a table of rows. The first row whose `when` matches the inputs wins; add a rule by adding a row above any broader one. The decision only uses adopted entries and the trial entries passed with `--allow-trial`.

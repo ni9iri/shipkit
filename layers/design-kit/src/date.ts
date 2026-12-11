@@ -9,3 +9,7 @@ export function parseIsoDate(text: string): IsoDate | undefined {
 export function currentIsoDate(): IsoDate {
   return new Date().toISOString().slice(0, 10) as IsoDate;
 }
+
+export function daysBetween(from: IsoDate, to: IsoDate): number {
+  return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
+}
