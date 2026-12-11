@@ -67,7 +67,7 @@ describe('decide for an Astro content site with a client look', () => {
 
 describe('decide usage errors', () => {
   it.each([
-    ['a missing --template', ['decide', '--surface', 'content-site', '--look', 'client'], /Missing --template\. Allowed values: astro-site, nextjs-app\./],
+    ['a missing --template', ['decide', '--surface', 'content-site', '--look', 'client'], /Missing --template\. Allowed values: astro-site, nextjs-app, none\./],
     ['an unknown --surface', ['decide', '--template', 'astro-site', '--surface', 'blog', '--look', 'client'], /Unknown --surface "blog"\. Allowed values: content-site, app, server-rendered\./],
     ['a missing --look', ['decide', '--template', 'astro-site', '--surface', 'content-site'], /Missing --look\. Allowed values: client, own-brand, internal\./],
     ['an unknown --admin', [...ASTRO_CLIENT_SITE, '--admin', 'huge'], /Unknown --admin "huge"\. Allowed values: none, small, large\./],
