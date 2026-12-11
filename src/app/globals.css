@@ -1,8 +1,13 @@
-@import "tailwindcss";
-@plugin "daisyui" {
-  themes: light --default, dark --prefersdark;
-}
+/* Tailwind path from `npx astryx docs styling-overview`. The @layer line must come
+   first, and the root layout must import this file before anything that imports
+   Astryx CSS: otherwise Tailwind preflight overrides astryx-base and every Button
+   loses its background, padding and radius. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 
-@theme inline {
-  --font-sans: var(--font-geist-sans);
-}
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
+@import "@astryxdesign/core/tailwind-theme.css";
+@import "tailwindcss/utilities.css" layer(utilities);
