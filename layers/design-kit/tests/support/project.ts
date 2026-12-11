@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { onTestFinished } from 'vitest';
@@ -22,4 +22,13 @@ export function catalogMarkdown(rows: string[]): string {
     ...rows,
     '',
   ].join('\n');
+}
+
+export function readTree(dir: string): Record<string, string> {
+  const tree: Record<string, string> = {};
+  for (const path of readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) {
+    const full = join(dir, path);
+    if (statSync(full).isFile()) tree[path] = readFileSync(full, 'utf8');
+  }
+  return tree;
 }

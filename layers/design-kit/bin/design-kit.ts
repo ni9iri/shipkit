@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import type { Command } from '../src/cli.ts';
+import { applyCommand } from '../src/commands/apply.ts';
 import { catalogCheckCommand } from '../src/commands/catalog-check.ts';
 import { decideCommand } from '../src/commands/decide.ts';
 import { CheckError, UsageError } from '../src/errors.ts';
 
-const COMMANDS: readonly Command[] = [decideCommand, catalogCheckCommand];
+const COMMANDS: readonly Command[] = [decideCommand, catalogCheckCommand, applyCommand];
 
 const USAGE = `Usage: design-kit <command> [options]
 

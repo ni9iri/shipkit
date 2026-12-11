@@ -1,9 +1,9 @@
 import type { Catalog } from '../catalog.ts';
-import { type Command, loadCatalog, oneOf, parseOptions, SHARED_HELP, sharedContext } from '../cli.ts';
+import { type Command, type Context, loadCatalog, oneOf, parseOptions, SHARED_HELP, sharedContext } from '../cli.ts';
 import { UsageError } from '../errors.ts';
 import { ADMINS, type DecideInput, type Decision, decide, GATING_ENTRIES, LOOKS, SURFACES, TEMPLATES } from '../rules.ts';
 
-const OPTIONS = {
+export const DECISION_OPTIONS = {
   template: { type: 'string' },
   surface: { type: 'string' },
   admin: { type: 'string' },
@@ -22,6 +22,33 @@ function checkAllowedTrials(allowTrials: readonly string[], catalog: Catalog): v
       `Unknown --allow-trial "${unknown}". Allowed values (trial entries in the Catalog): ${trials.join(', ') || 'none'}.`,
     );
   }
+}
+
+export const DECISION_HELP = `  --template <t>       ${TEMPLATES.join(' | ')} (none: a server-rendered tool with no framework)
+  --surface <s>        ${SURFACES.join(' | ')}
+  --look <l>           ${LOOKS.join(' | ')}
+  --admin <a>          ${ADMINS.join(' | ')} (default: none)
+  --allow-trial <name> Let the decision use this trial Catalog entry (repeatable)`;
+
+type DecisionValues = {
+  template?: string;
+  surface?: string;
+  admin?: string;
+  look?: string;
+  'allow-trial'?: string[];
+};
+
+export async function decideFromOptions(values: DecisionValues, context: Context) {
+  const input: DecideInput = {
+    template: oneOf('template', values.template, TEMPLATES),
+    surface: oneOf('surface', values.surface, SURFACES),
+    admin: oneOf('admin', values.admin ?? 'none', ADMINS),
+    look: oneOf('look', values.look, LOOKS),
+    allowTrials: values['allow-trial'] ?? [],
+  };
+  const catalog = await loadCatalog(context.catalogPath);
+  checkAllowedTrials(input.allowTrials, catalog);
+  return { input, catalog, decision: decide(input, catalog) };
 }
 
 function formatDecision(input: DecideInput, decision: Decision): string {
@@ -46,26 +73,13 @@ Print the UI stack decision: for each surface, the stack, the Adapter that
 turns the Brand contract into its tokens, and the Catalog entries it uses.
 
 Options:
-  --template <t>       ${TEMPLATES.join(' | ')} (none: a server-rendered tool with no framework)
-  --surface <s>        ${SURFACES.join(' | ')}
-  --look <l>           ${LOOKS.join(' | ')}
-  --admin <a>          ${ADMINS.join(' | ')} (default: none)
-  --allow-trial <name> Let the decision use this trial Catalog entry (repeatable)
+${DECISION_HELP}
 
 ${SHARED_HELP}`,
   async run(args) {
-    const values = parseOptions(args, OPTIONS);
+    const values = parseOptions(args, DECISION_OPTIONS);
     const context = sharedContext(values);
-    const input: DecideInput = {
-      template: oneOf('template', values.template, TEMPLATES),
-      surface: oneOf('surface', values.surface, SURFACES),
-      admin: oneOf('admin', values.admin ?? 'none', ADMINS),
-      look: oneOf('look', values.look, LOOKS),
-      allowTrials: values['allow-trial'] ?? [],
-    };
-    const catalog = await loadCatalog(context.catalogPath);
-    checkAllowedTrials(input.allowTrials, catalog);
-    const decision = decide(input, catalog);
+    const { input, decision } = await decideFromOptions(values, context);
     console.log(context.json ? JSON.stringify(decision, null, 2) : formatDecision(input, decision));
   },
 };
