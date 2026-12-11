@@ -11,4 +11,13 @@ export default defineSite({
     prefixDefaultLocale: false,
     locales: [{ code: 'en', lang: 'en', ogLocale: 'en_US', dir: 'ltr', name: 'English' }],
   },
+  contact: {
+    channels: {
+      whatsapp: { phone: '+15555550100' },
+      phone: { phone: '+15555550100', display: '+1 555 555 0100' },
+      email: { address: 'hello@example.com' },
+      booking: { url: 'https://cal.example.net/example-studio' },
+    },
+    order: ['whatsapp', 'phone', 'email', 'booking'],
+  },
 });

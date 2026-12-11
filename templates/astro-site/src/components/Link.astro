@@ -1,0 +1,15 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { localeFor, useTranslations } from '../i18n/index.ts';
+
+interface Props extends Omit<HTMLAttributes<'a'>, 'target' | 'rel'> {
+  href: string;
+  newTab?: boolean;
+}
+
+const { newTab = false, ...rest } = Astro.props;
+const external = newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+const hint = newTab ? useTranslations(localeFor(Astro.currentLocale)).newTab : undefined;
+---
+
+<a {...rest} {...external}><slot />{hint && <span class="sr-only"> {hint}</span>}</a>

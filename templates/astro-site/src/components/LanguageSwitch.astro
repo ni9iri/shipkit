@@ -15,7 +15,7 @@ const { locales } = site.languages;
 {
   locales.length > 1 && (
     <nav aria-label={label}>
-      <ul>
+      <ul class="flex flex-wrap gap-2">
         {locales.map((other) => (
           <li>
             <a
@@ -23,6 +23,7 @@ const { locales } = site.languages;
               hreflang={other.lang}
               lang={other.lang}
               aria-current={other.code === locale.code ? 'true' : undefined}
+              class="block rounded-sm px-2 py-2 text-muted-foreground no-underline hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary aria-[current=true]:text-foreground"
             >
               {other.name}
             </a>

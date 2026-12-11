@@ -1,0 +1,45 @@
+---
+import { useTranslations } from '../i18n/index.ts';
+import { contactLinks } from '../lib/contact-channels.ts';
+import type { Locale } from '../lib/site.ts';
+import site from '../site.config.ts';
+import Button from './Button.astro';
+import Link from './Link.astro';
+
+interface Props {
+  locale: Locale;
+  variant?: 'buttons' | 'list';
+  label?: string;
+}
+
+const { locale, variant = 'buttons', label } = Astro.props;
+const links = contactLinks(site.contact, locale.code, useTranslations(locale).contact);
+---
+
+<ul
+  aria-label={label}
+  class:list={['flex flex-wrap', variant === 'buttons' ? 'gap-stack' : 'flex-col gap-2']}
+  data-contact-links
+>
+  {
+    links.map((link, index) => (
+      <li data-channel={link.kind}>
+        {variant === 'buttons' ? (
+          <Button href={link.href} newTab={link.newTab} variant={index === 0 ? 'primary' : 'secondary'}>
+            <span>{link.label}</span>
+            {link.detail && <span class="font-normal">{link.detail}</span>}
+          </Button>
+        ) : (
+          <Link
+            href={link.href}
+            newTab={link.newTab}
+            class="text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            {link.label}
+            {link.detail && <span class="text-muted-foreground"> {link.detail}</span>}
+          </Link>
+        )}
+      </li>
+    ))
+  }
+</ul>

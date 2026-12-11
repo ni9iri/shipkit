@@ -1,0 +1,20 @@
+---
+interface Props {
+  id?: string;
+  labelledby?: string;
+  tone?: 'default' | 'muted';
+  class?: string;
+}
+
+const { id, labelledby, tone = 'default', class: className } = Astro.props;
+---
+
+<section
+  id={id}
+  aria-labelledby={labelledby}
+  class:list={['px-gutter py-section', tone === 'muted' && 'bg-muted text-foreground', className]}
+>
+  <div class="mx-auto flex max-w-5xl flex-col gap-stack">
+    <slot />
+  </div>
+</section>

@@ -9,8 +9,16 @@ This website. It was started from the ShipKit Astro site Template and now lives 
 _Avoid_: app, instance, build
 
 **Parameter file**:
-`src/site.config.ts`, the one file that holds the brand name and share image, domain, Worker name, robots policy, business structured data and languages.
+`src/site.config.ts`, the one file that holds the brand name and share image, domain, Worker name, robots policy, business structured data, languages and contact channels.
 _Avoid_: settings, env, constants
+
+**Brand contract**:
+`brand.json`: the brand's colours, fonts, radii, spacing and theme colour. The ShipKit design kit generates `src/styles/brand.css` from it.
+_Avoid_: theme, design tokens file, style guide
+
+**Contact channel**:
+One way a visitor reaches the business (WhatsApp, Telegram, Zalo, phone, email or a booking link), configured in the parameter file's `contact`.
+_Avoid_: social link, CTA
 
 **Locale**:
 One language the site is published in: an entry in the parameter file's `languages.locales`, with its URL code, `lang`, OG locale and text direction.

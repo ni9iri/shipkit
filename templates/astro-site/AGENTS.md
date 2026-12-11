@@ -4,7 +4,9 @@ This is a static Astro site, deployed as Cloudflare Workers static assets. It wa
 
 ## The parameter file
 
-`src/site.config.ts` holds everything that differs between Projects: the brand name and share image (`brand.shareImage`, a site-root path to a 1200×630 PNG such as `public/share.png`), the domain, the Worker name, the `robots` policy, the `business` structured-data facts, and the languages. Change those values there and nowhere else. `defineSite` in `src/lib/site.ts` rejects malformed values when the config loads.
+`src/site.config.ts` holds everything that differs between Projects: the brand name and share image (`brand.shareImage`, a site-root path to a 1200×630 PNG such as `public/share.png`), the domain, the Worker name, the `robots` policy, the `business` structured-data facts, the languages, and the contact channels with their order per locale. Change those values there and nowhere else.
+
+The brand's look lives in the Brand contract, `brand.json`. `src/styles/brand.css` is generated from it by the ShipKit design kit (see the UI stack section below and the README's Brand section). Components take every colour, radius, font family and spacing from the token utilities it defines; `tests/tokens.test.ts` fails on a hard-coded one. `defineSite` in `src/lib/site.ts` rejects malformed values when the config loads.
 
 ## Environment and analytics
 
@@ -22,7 +24,7 @@ Setting `robots: 'block-ai-training'` adds a `Disallow: /` group for each crawle
 
 `languages` in the parameter file lists the locales, each with its URL code, `lang`, OG locale, text direction (`ltr` or `rtl`) and native name, plus the default locale and the prefix policy. With `prefixDefaultLocale: false` the default locale is served at `/` and every other locale at `/<code>/`.
 
-To add a language, add one entry to `languages.locales` and one dictionary, `src/i18n/dictionaries/<code>.ts`, with the same keys as the default locale's. Its pages, language switch entry and 404 page follow with no other edits. `npm run check:i18n` fails when a locale has no dictionary or a dictionary's keys differ from the default locale's. Pages live in `src/views/`; `src/pages/` and `src/pages/[locale]/` only pick the locale. Per-language line heights are `:lang()` rules in `src/styles/global.css`.
+To add a language, add one entry to `languages.locales` and one dictionary, `src/i18n/dictionaries/<code>.ts`, with the same keys as the default locale's. Its pages, language switch entry and 404 page follow with no other edits. `npm run check:i18n` fails when a locale has no dictionary or a dictionary's keys differ from the default locale's. Pages live in `src/views/`; the files in `src/pages/` only pick the locale. A new route goes in `src/pages/[...locale]/` with `getStaticPaths = everyLocaleStaticPaths`, which builds it for every locale; only home and 404 use `src/pages/` plus `src/pages/[locale]/`. Per-language line heights are `:lang()` rules in `src/styles/global.css`.
 
 `wrangler.jsonc` is generated from the parameter file. `npm run build` regenerates it. Never edit it by hand: `npm run check` fails when the committed copy is out of date.
 
@@ -54,7 +56,7 @@ npm run verify
 
 HTTP tests live in `tests/`, one file per concern, and use `tests/support/http.ts` against the preview server that `tests/support/global-setup.ts` starts. Browser checks live in `e2e/`. Both read the list of pages from `dist/` through `tests/support/pages.ts`, so a new page is covered without editing a test.
 
-A change to `public/_headers` must keep `tests/headers.test.ts` passing. Head metadata and JSON-LD escaping are covered by `tests/seo.test.ts` and `tests/json-ld.test.ts`; sitemap, `robots.txt` and `llms.txt` are covered by `tests/sitemap.test.ts`. A change to the parameter file's shape must keep `tests/second-project.test.ts` passing: it copies the site, swaps only `src/site.config.ts` for `tests/fixtures/second-project.site.config.ts`, and builds and dry-runs the copy. `tests/second-locale.test.ts` copies the site, adds a right-to-left locale through one config entry and `tests/fixtures/ar.dictionary.ts`, and runs the locale, 404, link, SEO, sitemap and browser checks on the copy.
+A change to `public/_headers` must keep `tests/headers.test.ts` passing. Head metadata and JSON-LD escaping are covered by `tests/seo.test.ts` and `tests/json-ld.test.ts`; sitemap, `robots.txt` and `llms.txt` are covered by `tests/sitemap.test.ts`. A change to the parameter file's shape must keep `tests/second-project.test.ts` passing: it copies the site, swaps only `src/site.config.ts` for `tests/fixtures/second-project.site.config.ts`, and builds and dry-runs the copy. `tests/second-locale.test.ts` copies the site, adds a right-to-left locale through one config entry and `tests/fixtures/ar.dictionary.ts`, and runs the locale, 404, link, SEO, sitemap and browser checks on the copy. `tests/rebrand.test.ts` swaps in a second Brand contract, its generated `brand.css` and the second Project's contact config, checks no other file changed, and runs the brand, font and contact tests on the copy. `e2e/header-menu.spec.ts` drives the mobile menu from the keyboard.
 
 Deploys run only from GitHub Actions. See `docs/deploy.md`.
 
@@ -71,3 +73,19 @@ The five default triage labels, each label string equal to its role name. See `d
 ### Domain docs
 
 Single-context: `GLOSSARY.md` at the root and `docs/adr/` for ADRs. See `docs/agents/domain.md`.
+
+<!-- BEGIN:shipkit-ui -->
+
+## UI stack
+
+The ShipKit design kit writes this section and `design-kit apply` replaces it. The decision and its reason are in [UI ADR 0002](docs/adr/0002-ui-stack.md).
+
+- **content-site**: astro-site tokens and primitives. Tokens: `src/styles/brand.css`, generated from the Brand contract by the `tailwind-theme` Adapter. Change the contract and run `design-kit apply --redesign`; edits to the file are overwritten.
+
+Build UI with these tools, and read their docs before using one:
+
+- [Stageshow](https://github.com/benjitaylor/skills/tree/main/stageshow) (skill): Faux product UI for marketing visuals: hero and feature-card stills and cursor demos, built as React components.
+
+Add no other UI library. Changing the stack takes `design-kit apply --redesign`, which writes a new UI ADR.
+
+<!-- END:shipkit-ui -->

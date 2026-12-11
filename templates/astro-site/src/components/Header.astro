@@ -1,0 +1,76 @@
+---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import { useTranslations } from '../i18n/index.ts';
+import type { Locale } from '../lib/site.ts';
+import site from '../site.config.ts';
+import LanguageSwitch from './LanguageSwitch.astro';
+import Link from './Link.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const items = [
+  { route: '', label: t.nav.home },
+  { route: 'contact', label: t.nav.contact },
+];
+const current = Astro.url.pathname;
+const navLink =
+  'block rounded-sm px-2 py-2 text-foreground no-underline hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary';
+---
+
+<header class="border-b border-border bg-background px-gutter">
+  <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-stack py-3">
+    <Link
+      href={getRelativeLocaleUrl(locale.code, '')}
+      class="font-heading text-xl font-bold text-foreground no-underline focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {site.brand.name}
+    </Link>
+    <button
+      type="button"
+      class="peer rounded-sm border border-border px-3 py-2 font-body text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary md:hidden"
+      aria-expanded="false"
+      aria-controls="site-menu"
+      data-menu-button
+    >
+      {t.nav.menu}
+    </button>
+    <div
+      id="site-menu"
+      class="hidden w-full flex-col gap-2 pb-3 peer-aria-expanded:flex md:flex md:w-auto md:flex-row md:items-center md:gap-stack md:pb-0"
+    >
+      <nav aria-label={t.nav.label}>
+        <ul class="flex flex-col gap-1 md:flex-row md:gap-2">
+          {
+            items.map(({ route, label }) => {
+              const href = getRelativeLocaleUrl(locale.code, route);
+              return (
+                <li>
+                  <Link href={href} class={navLink} aria-current={href === current ? 'page' : undefined}>
+                    {label}
+                  </Link>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </nav>
+      <LanguageSwitch locale={locale} label={t.languageSwitch.label} />
+    </div>
+  </div>
+</header>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-menu-button]')) {
+    const setOpen = (open: boolean) => button.setAttribute('aria-expanded', String(open));
+    button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+    button.parentElement?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || button.getAttribute('aria-expanded') !== 'true') return;
+      setOpen(false);
+      button.focus();
+    });
+  }
+</script>

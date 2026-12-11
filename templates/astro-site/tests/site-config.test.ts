@@ -11,6 +11,14 @@ const valid: SiteParams = {
   robots: 'default',
   business: { type: 'Organization' },
   languages: { defaultLocale: 'en', prefixDefaultLocale: false, locales: [en, ar] },
+  contact: {
+    channels: {
+      whatsapp: { phone: '+15555550100' },
+      phone: { phone: '+15555550100', display: '+1 555 555 0100' },
+      email: { address: 'hello@example.com' },
+    },
+    order: ['whatsapp', 'phone', 'email'],
+  },
 };
 
 const withLanguages = (languages: Partial<SiteParams['languages']>) =>

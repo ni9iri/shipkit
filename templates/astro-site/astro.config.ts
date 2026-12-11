@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { rename, rmdir } from 'node:fs/promises';
 import sitemap from '@astrojs/sitemap';
+import tailwindcss from '@tailwindcss/vite';
 import type { AstroIntegration } from 'astro';
 import { defineConfig } from 'astro/config';
 import site from './src/site.config.ts';
@@ -72,6 +73,7 @@ export default defineConfig({
     localeNotFoundPages,
   ],
   vite: {
+    plugins: [tailwindcss()],
     define: {
       'import.meta.env.BUILD_SHA': JSON.stringify(buildSha ?? ''),
     },

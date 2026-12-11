@@ -1,3 +1,5 @@
+import { type Contact, checkContact } from './contact-channels.ts';
+
 /** `block-ai-training` adds a Disallow group for the AI-training crawlers in `AI_TRAINING_CRAWLERS`. */
 export type RobotsPolicy = 'default' | 'block-ai-training';
 
@@ -48,6 +50,8 @@ export interface SiteParams {
   readonly robots: RobotsPolicy;
   readonly business: Business;
   readonly languages: Languages;
+  /** The contact channels and their order per locale, rendered by `ContactLinks.astro`. */
+  readonly contact: Contact;
 }
 
 export interface Site extends SiteParams {
@@ -169,6 +173,10 @@ export function defineSite(params: SiteParams): Site {
     throw new Error(`site.config: robots "${String(params.robots)}" must be "default" or "block-ai-training"`);
   }
   checkBusiness(params.business);
+  checkContact(
+    params.contact,
+    params.languages.locales.map((locale) => locale.code),
+  );
   return {
     ...params,
     ...parseLanguages(params.languages),

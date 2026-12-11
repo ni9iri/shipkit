@@ -21,4 +21,13 @@ export default defineSite({
     prefixDefaultLocale: false,
     locales: [{ code: 'en', lang: 'en-GB', ogLocale: 'en_GB', dir: 'ltr', name: 'English' }],
   },
+  contact: {
+    channels: {
+      booking: { url: 'https://cal.northwind-atelier.test/visit' },
+      telegram: { username: 'northwind_atelier' },
+      whatsapp: { phone: '+441179460000' },
+      email: { address: 'hello@northwind-atelier.test' },
+    },
+    order: ['booking', 'whatsapp', 'telegram', 'email'],
+  },
 });

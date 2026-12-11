@@ -83,6 +83,7 @@ describe('renderRobotsTxt', () => {
       prefixDefaultLocale: false,
       locales: [{ code: 'en', lang: 'en', ogLocale: 'en_US', dir: 'ltr' as const, name: 'English' }],
     },
+    contact: { channels: { email: { address: 'hello@example.com' } }, order: ['email' as const] },
   };
 
   it('adds a Disallow group for every AI training crawler when robots is block-ai-training', () => {

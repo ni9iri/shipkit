@@ -1,12 +1,13 @@
 ---
 import '../styles/global.css';
-import { useTranslations } from '../i18n/index.ts';
+import { fontPreloads, themeColor } from '../lib/brand.ts';
 import { analyticsToken } from '../lib/env.ts';
 import type { Locale } from '../lib/site.ts';
 import { pageUrl, structuredData } from '../seo.ts';
 import site from '../site.config.ts';
+import Footer from './Footer.astro';
+import Header from './Header.astro';
 import JsonLd from './JsonLd.astro';
-import LanguageSwitch from './LanguageSwitch.astro';
 
 type Props = { locale: Locale; title: string } & (
   | { noindex: true }
@@ -14,7 +15,6 @@ type Props = { locale: Locale; title: string } & (
 );
 
 const { locale, title } = Astro.props;
-const t = useTranslations(locale);
 const buildSha = import.meta.env.BUILD_SHA;
 const cfToken = analyticsToken();
 
@@ -36,6 +36,8 @@ const seo = page && {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={themeColor} />
+    {fontPreloads.map((font) => <link rel="preload" href={font.href} as="font" type="font/woff2" crossorigin />)}
     {Astro.props.noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title}</title>
@@ -82,8 +84,11 @@ const seo = page && {
       )
     }
   </head>
-  <body>
-    <LanguageSwitch locale={locale} label={t.languageSwitch.label} />
-    <slot />
+  <body class="flex min-h-screen flex-col">
+    <Header locale={locale} />
+    <main class="flex-1">
+      <slot />
+    </main>
+    <Footer locale={locale} />
   </body>
 </html>
