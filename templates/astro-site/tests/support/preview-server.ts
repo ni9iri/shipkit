@@ -57,8 +57,13 @@ async function waitUntilReady(baseUrl: string, child: ChildProcess, output: () =
  * production uses, and resolves once the home page answers. It applies `wrangler.jsonc` as
  * deployed: trailing-slash handling, `_headers`, and the nearest 404.html for unknown paths,
  * which gives each locale its own 404 page. It runs locally and needs no Cloudflare credentials.
+ * `vars` are passed to the Worker with `--var`, as a Project's own route tests need for its secrets.
  */
-export async function startPreviewServer(): Promise<PreviewServer> {
+export async function startPreviewServer({
+  vars = {},
+}: {
+  vars?: Record<string, string>;
+} = {}): Promise<PreviewServer> {
   if (!existsSync(new URL('../../dist/404.html', import.meta.url))) {
     throw new Error('No build found in dist/. Run `npm run build` first.');
   }
@@ -80,6 +85,7 @@ export async function startPreviewServer(): Promise<PreviewServer> {
       '--inspector-port',
       String(inspectorPort),
       '--show-interactive-dev-session=false',
+      ...Object.entries(vars).flatMap(([name, value]) => ['--var', `${name}:${value}`]),
     ],
     // Own process group, so stop() takes down workerd too.
     {
