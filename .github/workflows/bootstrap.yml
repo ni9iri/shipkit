@@ -1,0 +1,105 @@
+name: Bootstrap
+
+# The stamp reads the Templates and runs the design kit, so a change to any of them runs these checks too.
+on:
+  pull_request:
+    paths:
+      - layers/bootstrap/**
+      - layers/design-kit/**
+      - templates/astro-site/**
+      - src/**
+      - prisma/**
+      - eslint/**
+      - e2e/**
+      - public/**
+      - docs/agents/**
+      - package.json
+      - package-lock.json
+      - next.config.ts
+      - tsconfig.json
+      - eslint.config.mjs
+      - prisma7.config.ts
+      - README.md
+      - AGENTS.md
+      - .env.example
+      - .gitignore
+      - .github/workflows/nextjs-app-ci.yml
+      - .github/workflows/bootstrap.yml
+      # Any new root file must be sorted into the nextjs-app include or exclude list.
+      - '*'
+  push:
+    branches: [main]
+    paths:
+      - layers/bootstrap/**
+      - layers/design-kit/**
+      - templates/astro-site/**
+      - src/**
+      - prisma/**
+      - eslint/**
+      - e2e/**
+      - public/**
+      - docs/agents/**
+      - package.json
+      - package-lock.json
+      - next.config.ts
+      - tsconfig.json
+      - eslint.config.mjs
+      - prisma7.config.ts
+      - README.md
+      - AGENTS.md
+      - .env.example
+      - .gitignore
+      - .github/workflows/nextjs-app-ci.yml
+      - .github/workflows/bootstrap.yml
+      # Any new root file must be sorted into the nextjs-app include or exclude list.
+      - '*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bootstrap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: layers/bootstrap
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: layers/bootstrap/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  e2e:
+    name: e2e (${{ matrix.template }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [astro-site, nextjs-app]
+    defaults:
+      run:
+        working-directory: layers/bootstrap
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: layers/bootstrap/package-lock.json
+      - run: npm ci
+      - name: Install the system libraries Playwright's Chromium needs
+        if: matrix.template == 'astro-site'
+        run: npx --yes "playwright@$(node -p "require('../../templates/astro-site/package.json').devDependencies['@playwright/test']")" install-deps chromium
+      - name: Stamp the Template and run the Project's own checks
+        run: npx vitest run tests/e2e.test.ts -t "${{ matrix.template }}"
+        env:
+          BOOTSTRAP_E2E: "1"
