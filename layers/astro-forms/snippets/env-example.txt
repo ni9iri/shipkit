@@ -1,0 +1,13 @@
+
+# Inquiry form. These are Cloudflare's Turnstile test keys: the widget always passes and Siteverify
+# always accepts its token. Use the widget's real keys in production; see docs/deploy.md.
+# TURNSTILE_SITE_KEY is a build variable. The rest are Worker secrets, which `astro dev` and
+# `wrangler dev` read from this file (copied to .env) when there is no .dev.vars.
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# A Resend API key with sending access. Empty, the form answers that it is not working.
+RESEND_API_KEY=
+# Where inquiries go.
+INQUIRY_TO_EMAIL=inbox@example.com
+# Optional From address, on a domain verified in Resend. Defaults to "<brand name>" <inquiry@<domain>>.
+INQUIRY_FROM_EMAIL=

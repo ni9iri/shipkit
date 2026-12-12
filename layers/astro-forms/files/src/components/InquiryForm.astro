@@ -1,0 +1,213 @@
+---
+import { TURNSTILE_SITE_KEY } from 'astro:env/client';
+import { useTranslations } from '../i18n/index.ts';
+import { type Field, HONEYPOT, type InquiryValues, LIMITS, TOPICS } from '../lib/inquiry/fields.ts';
+import type { InquiryResult } from '../lib/inquiry/handle.ts';
+import type { Locale } from '../lib/site.ts';
+import Checkbox from './form/Checkbox.astro';
+import FormError from './form/FormError.astro';
+import FormStatus from './form/FormStatus.astro';
+import Select from './form/Select.astro';
+import SubmitButton from './form/SubmitButton.astro';
+import Textarea from './form/Textarea.astro';
+import TextInput from './form/TextInput.astro';
+import Section from './Section.astro';
+
+interface Props {
+  locale: Locale;
+  /** The state after a submission, when `/api/inquiry` renders the page. Empty on the prerendered page. */
+  state?: InquiryResult;
+}
+
+const { locale, state } = Astro.props;
+const t = useTranslations(locale).inquiry;
+
+const values: Partial<InquiryValues> = state && 'values' in state ? state.values : {};
+const invalid: readonly Field[] = state?.status === 'invalid' ? state.invalid : [];
+const errorFor = (field: Field) => (invalid.includes(field) ? t.errors[field] : undefined);
+const summary = invalid.map((field) => ({ id: field, message: t.errors[field] }));
+const failure =
+  state?.status === 'failed' ? t.failed[state.reason === 'spam-check' ? 'spamCheck' : 'unavailable'] : undefined;
+const topics = TOPICS.map((topic) => ({ value: topic, label: t.topics[topic] }));
+---
+
+<Section labelledby="inquiry-title" tone="muted">
+  <h2 id="inquiry-title" class="text-2xl font-bold">{t.title}</h2>
+  <p class="max-w-2xl text-muted-foreground">{t.intro}</p>
+  <div id="inquiry" class="flex max-w-2xl flex-col gap-stack">
+    {
+      state?.status === 'sent' ? (
+        <FormStatus id="inquiry-status" title={t.sent.title} autofocus>
+          {t.sent.body}
+        </FormStatus>
+      ) : (
+        <form method="post" action="/api/inquiry" aria-labelledby="inquiry-title" class="flex flex-col gap-stack">
+          <FormError id="inquiry-errors" title={t.errors.title} errors={summary} autofocus />
+          {failure && (
+            <FormError id="inquiry-failed" title={t.failed.title} autofocus>
+              {failure}
+            </FormError>
+          )}
+          <input type="hidden" name="locale" value={locale.code} />
+          <TextInput
+            name="name"
+            label={t.name}
+            autocomplete="name"
+            maxlength={LIMITS.name}
+            value={values.name}
+            error={errorFor('name')}
+            required
+          />
+          <TextInput
+            name="email"
+            label={t.email}
+            type="email"
+            autocomplete="email"
+            maxlength={LIMITS.email}
+            hint={t.emailHint}
+            value={values.email}
+            error={errorFor('email')}
+            required
+          />
+          <TextInput
+            name="phone"
+            label={t.phone}
+            type="tel"
+            autocomplete="tel"
+            maxlength={LIMITS.phone}
+            value={values.phone}
+            error={errorFor('phone')}
+          />
+          <Select
+            name="topic"
+            label={t.topic}
+            options={topics}
+            placeholder={t.topicPlaceholder}
+            value={values.topic}
+            error={errorFor('topic')}
+            required
+          />
+          <Textarea
+            name="message"
+            label={t.message}
+            minlength={LIMITS.messageMin}
+            maxlength={LIMITS.messageMax}
+            hint={t.messageHint}
+            value={values.message}
+            error={errorFor('message')}
+            required
+          />
+          <Checkbox
+            name="consent"
+            label={t.consent}
+            value="yes"
+            hint={t.consentHint}
+            checked={values.consent}
+            error={errorFor('consent')}
+            required
+          />
+          <p class="sr-only" aria-hidden="true">
+            <label for={HONEYPOT}>{t.honeypot}</label>
+            <input id={HONEYPOT} name={HONEYPOT} type="text" tabindex="-1" autocomplete="off" />
+          </p>
+          <div class="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY} data-language={locale.lang}></div>
+          <noscript>
+            <p class="text-sm text-muted-foreground">{t.noscript}</p>
+          </noscript>
+          <p><SubmitButton>{t.submit}</SubmitButton></p>
+        </form>
+      )
+    }
+  </div>
+</Section>
+
+<script>
+  // Progressive enhancement. Turnstile loads when the visitor first reaches the form, not with the
+  // page, so a visit that never touches the form fetches nothing from Cloudflare. The form then
+  // posts with fetch and swaps in the region the server renders, so the visitor stays on the page
+  // and lands on the result. Without JavaScript the form posts to the same route and the browser
+  // shows the page it answers with.
+  type Turnstile = {
+    render: (
+      container: HTMLElement,
+      options: { sitekey: string; language?: string; callback: () => void; 'error-callback': () => void },
+    ) => string;
+  };
+  type TurnstileWindow = Window & { turnstile?: Turnstile; onInquiryTurnstile?: () => void };
+
+  const REGION = 'inquiry';
+  const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onInquiryTurnstile';
+  /** How long a submit waits for a token that is still on its way. */
+  const TOKEN_WAIT_MS = 10_000;
+  const page = window as TurnstileWindow;
+
+  let api: Promise<Turnstile> | undefined;
+  function loadTurnstile(): Promise<Turnstile> {
+    api ??= new Promise((resolve, reject) => {
+      page.onInquiryTurnstile = () => (page.turnstile ? resolve(page.turnstile) : reject());
+      const script = document.createElement('script');
+      script.src = SCRIPT;
+      script.async = true;
+      script.onerror = () => reject();
+      document.head.append(script);
+    });
+    return api;
+  }
+
+  /** Each widget's token, settled once Turnstile passes or fails it. */
+  const tokens = new WeakMap<HTMLElement, Promise<void>>();
+  function renderWidget(region: HTMLElement): Promise<void> {
+    const widget = region.querySelector<HTMLElement>('.cf-turnstile');
+    if (!widget?.dataset.sitekey) return Promise.resolve();
+    const { sitekey, language } = widget.dataset;
+    let token = tokens.get(widget);
+    if (!token) {
+      token = loadTurnstile().then(
+        (turnstile) =>
+          new Promise<void>((done) => {
+            turnstile.render(widget, { sitekey, language, callback: done, 'error-callback': done });
+          }),
+        () => undefined,
+      );
+      tokens.set(widget, token);
+    }
+    return token;
+  }
+
+  const regionOf = (target: EventTarget | null) => {
+    const region = document.getElementById(REGION);
+    return region && target instanceof Node && region.contains(target) ? region : undefined;
+  };
+
+  for (const type of ['focusin', 'pointerdown']) {
+    document.addEventListener(type, (event) => {
+      const region = regionOf(event.target);
+      if (region) renderWidget(region);
+    });
+  }
+
+  document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    const region = regionOf(form);
+    if (!(form instanceof HTMLFormElement) || !region) return;
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    if (button instanceof HTMLButtonElement) button.disabled = true;
+
+    await Promise.race([renderWidget(region), new Promise((wait) => setTimeout(wait, TOKEN_WAIT_MS))]);
+    let next: HTMLElement | null = null;
+    try {
+      const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+      next = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById(REGION);
+    } catch {
+      // A network error: fall through to a plain post.
+    }
+    if (!next) {
+      form.submit();
+      return;
+    }
+    region.replaceWith(next);
+    renderWidget(next);
+    next.querySelector<HTMLElement>('[autofocus]')?.focus();
+  });
+</script>
