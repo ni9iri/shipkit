@@ -1,0 +1,58 @@
+---
+import ErrorIcon from './ErrorIcon.astro';
+
+export interface FieldError {
+  /** The id of the field the error belongs to; the summary links to it. */
+  id: string;
+  message: string;
+}
+
+interface Props {
+  /** The summary's heading, such as "Check the form" or "Your message was not sent". */
+  title: string;
+  /** One entry per invalid field, in the form's order. Give the same message to the field's `error`. */
+  errors?: readonly FieldError[];
+  id?: string;
+  class?: string;
+}
+
+const { title, errors = [], id = 'form-error', class: className } = Astro.props;
+const hasMessage = Astro.slots.has('default');
+const titleId = `${id}-title`;
+---
+
+{
+  (errors.length > 0 || hasMessage) && (
+    <div
+      {id}
+      role="alert"
+      aria-labelledby={titleId}
+      tabindex="-1"
+      class:list={[
+        'flex flex-col gap-2 rounded-md border-2 border-foreground bg-background p-4 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+        className,
+      ]}
+    >
+      <p id={titleId} class="flex items-start gap-2 font-semibold">
+        <ErrorIcon />
+        {title}
+      </p>
+      {hasMessage && (
+        <div class="text-sm">
+          <slot />
+        </div>
+      )}
+      {errors.length > 0 && (
+        <ul class="flex list-disc flex-col gap-1 ps-10 text-sm">
+          {errors.map((error) => (
+            <li>
+              <a href={`#${error.id}`} class="text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary">
+                {error.message}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

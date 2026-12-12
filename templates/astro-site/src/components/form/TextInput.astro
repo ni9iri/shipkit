@@ -1,0 +1,19 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import Field from './Field.astro';
+import { CONTROL_CLASSES, type FieldProps, fieldIds } from './field.ts';
+
+interface Props
+  extends FieldProps,
+    Omit<HTMLAttributes<'input'>, keyof FieldProps | 'type' | 'value' | 'aria-describedby' | 'aria-invalid'> {
+  type?: 'text' | 'email' | 'tel' | 'url' | 'password' | 'search' | 'number' | 'date';
+  value?: string | number;
+}
+
+const { name, label, id: idProp, hint, error, required, class: className, type = 'text', ...rest } = Astro.props;
+const { id, hintId, errorId, aria } = fieldIds({ name, id: idProp, hint, error });
+---
+
+<Field {id} {label} {hint} {hintId} {error} {errorId} {required} class={className}>
+  <input {...rest} {id} {name} {type} {required} {...aria} class={CONTROL_CLASSES} />
+</Field>

@@ -1,0 +1,22 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { type ButtonVariant, buttonClasses } from '../button-classes.ts';
+
+interface Props extends Omit<HTMLAttributes<'button'>, 'type'> {
+  variant?: ButtonVariant;
+}
+
+const { variant = 'primary', class: className, ...rest } = Astro.props;
+---
+
+<button
+  {...rest}
+  type="submit"
+  class:list={[
+    ...buttonClasses(variant),
+    'cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
+    className,
+  ]}
+>
+  <slot />
+</button>

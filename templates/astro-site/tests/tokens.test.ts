@@ -65,7 +65,9 @@ describe('the hard-coded value check', () => {
 });
 
 describe.each(DIRS)('%s', (dir) => {
-  const files = readdirSync(join(template, dir)).filter((file) => file.endsWith('.astro'));
+  const files = readdirSync(join(template, dir), { recursive: true, encoding: 'utf8' }).filter((file) =>
+    /\.(astro|ts)$/.test(file),
+  );
 
   it.each(files)('%s takes every colour, radius and font family from the @theme utilities', (file) => {
     expect(violations(readFileSync(join(template, dir, file), 'utf8'))).toEqual([]);
