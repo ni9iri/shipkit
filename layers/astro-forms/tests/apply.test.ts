@@ -1,8 +1,9 @@
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { workerEdits } from '../../astro-worker/src/worker.ts';
 import { ADAPTER, ApplyError, addedFiles, adrPath, applyForms, edits } from '../src/apply.ts';
-import { changedFiles, copyTemplate, template } from './support/template.ts';
+import { changedFiles, copyTemplate, template } from '../../astro-worker/tests/template.ts';
 
 const projects: string[] = [];
 afterAll(() => {
@@ -19,7 +20,13 @@ describe('applyForms', () => {
     const dir = project('apply');
     const { adr } = applyForms(dir);
     expect(adr).toBe(adrPath('0003'));
-    const edited = [...new Set([...edits('0003').map((edit) => edit.path), 'package.json'])];
+    const edited = [
+      ...new Set(
+        [...workerEdits(), ...edits('0003')]
+          .map((edit) => edit.path)
+          .concat('package.json', 'scripts/wrangler-config.ts', 'wrangler.jsonc'),
+      ),
+    ];
     console.log(`Edited: ${edited.sort().join(', ')}\nAdded: ${[...addedFiles(), adr].join(', ')}`);
     expect(changedFiles(template, dir)).toEqual([...edited, ...addedFiles(), adr].sort());
   });

@@ -1,8 +1,6 @@
 ## Inquiry form
 
-The contact page's inquiry form posts to `POST /api/inquiry`, the one route that runs on the Worker. `docs/adr/{{adr}}` records why. Every other page is still a static asset.
-
-**The build picks the Worker.** `npm run build` builds the preview Worker. `deploy.yml` builds with `CLOUDFLARE_ENV=production`, which builds `env.production`; `wrangler deploy` then deploys that build and ignores `--env`. `npm run deploy:dry-run` builds and dry-runs both.
+The contact page's inquiry form posts to `POST /api/inquiry`, which runs on the Worker. `docs/adr/{{adr}}` records why.
 
 | Name | Kind | Where it is set |
 | --- | --- | --- |

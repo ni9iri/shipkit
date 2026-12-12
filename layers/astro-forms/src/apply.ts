@@ -1,36 +1,19 @@
-import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ApplyError, applyAddOn, type Edit, filesUnder, nextAdr } from '../../astro-worker/src/worker.ts';
+
+export { ADAPTER, ApplyError } from '../../astro-worker/src/worker.ts';
 
 const layer = fileURLToPath(new URL('..', import.meta.url));
 const FILES = join(layer, 'files');
 const snippet = (name: string) => readFileSync(join(layer, 'snippets', name), 'utf8');
 
-/** The adapter version the add-on is tested with. */
-export const ADAPTER = { name: '@astrojs/cloudflare', version: '14.4.9' } as const;
-
-/** Replaces the one occurrence of `from` in a Project file with `to`. */
-export type Edit = { path: string; from: string; to: string };
-
-export class ApplyError extends Error {}
-
 /** Every file under files/, relative to it: the add-on's new files, copied into the Project as they are. */
-export function addedFiles(): string[] {
-  const walk = (dir: string): string[] =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-      entry.isDirectory() ? walk(join(dir, entry.name)) : [relative(FILES, join(dir, entry.name))],
-    );
-  return walk(FILES).sort();
-}
+export const addedFiles = () => filesUnder(FILES);
 
-/** The next free ADR number in a Project's `docs/adr/`, as `0003`. */
-export function nextAdr(project: string): string {
-  const numbers = readdirSync(join(project, 'docs/adr'))
-    .map((file) => /^(\d{4})-/.exec(file)?.[1])
-    .filter((number) => number !== undefined)
-    .map(Number);
-  return String(Math.max(0, ...numbers) + 1).padStart(4, '0');
-}
+/** Whether a Project already has the inquiry form. */
+export const hasForms = (project: string) => existsSync(join(project, 'src/pages/api/inquiry.astro'));
 
 export const adrPath = (number: string) => `docs/adr/${number}-inquiry-form-worker.md`;
 
@@ -40,62 +23,15 @@ export function edits(adr: string): Edit[] {
   return [
     at(
       'astro.config.ts',
-      "import sitemap from '@astrojs/sitemap';",
-      "import cloudflare from '@astrojs/cloudflare';\nimport sitemap from '@astrojs/sitemap';",
-    ),
-    at(
-      'astro.config.ts',
       "import { UNLISTED_PATHS } from './src/seo.ts';",
       "import { inquiryEnvSchema } from './src/lib/inquiry/env-schema.ts';\nimport { UNLISTED_PATHS } from './src/seo.ts';",
     ),
-    at(
-      'astro.config.ts',
-      "  output: 'static',\n",
-      [
-        "  output: 'static',",
-        '  // Pages stay prerendered; only src/pages/api/inquiry.astro runs on the Worker. Images are',
-        "  // optimized at build time, and sessions are off, so the Worker needs no binding.",
-        "  adapter: cloudflare({ imageService: 'compile' }),",
-        '  session: false,',
-        '  env: { schema: inquiryEnvSchema },',
-        '',
-      ].join('\n'),
-    ),
-    at(
-      'astro.config.ts',
-      "    format: 'directory',\n",
-      [
-        "    format: 'directory',",
-        "    // dist/ holds only static assets, as before; the Worker's code and its built wrangler.json go",
-        '    // to dist-worker/, outside the assets directory.',
-        "    client: './',",
-        "    server: '../dist-worker/',",
-        '',
-      ].join('\n'),
-    ),
-    // Workers static assets answer a navigation request (a browser's form post) itself, with a
-    // 405, unless the path runs the Worker first.
-    at(
-      'scripts/wrangler-config.ts',
-      "      not_found_handling: '404-page',\n",
-      "      not_found_handling: '404-page',\n      run_worker_first: ['/api/*'],\n",
-    ),
-    at(
-      'wrangler.jsonc',
-      '    "not_found_handling": "404-page"\n',
-      '    "not_found_handling": "404-page",\n    "run_worker_first": [\n      "/api/*"\n    ]\n',
-    ),
-    // wrangler.jsonc is generated, with arrays as JSON.stringify writes them, and `npm run check`
-    // already holds it to the generator's output.
-    at('biome.json', '"includes": ["**", "!**/*.md"]', '"includes": ["**", "!**/*.md", "!wrangler.jsonc"]'),
+    at('astro.config.ts', '  session: false,\n', '  session: false,\n  env: { schema: inquiryEnvSchema },\n'),
     at(
       'astro.config.ts',
       "        if (/\\/404\\/?$/.test(pathname) || UNLISTED_PATHS.includes(pathname)) return false;",
       "        if (/\\/404\\/?$/.test(pathname) || UNLISTED_PATHS.includes(pathname)) return false;\n        if (pathname.startsWith('/api/')) return false;",
     ),
-    at('tsconfig.json', '"exclude": ["dist", "tests/fixtures"]', '"exclude": ["dist", "dist-worker", "tests/fixtures"]'),
-    at('.gitignore', 'dist/\n', 'dist/\ndist-worker/\n'),
-    at('.gitignore', '.env\n', '.env\n.dev.vars\n'),
     at('.env.example', 'PUBLIC_CF_ANALYTICS_TOKEN=\n', `PUBLIC_CF_ANALYTICS_TOKEN=\n${snippet('env-example.txt')}`),
     at(
       'src/i18n/types.ts',
@@ -137,15 +73,8 @@ export function edits(adr: string): Edit[] {
     at(
       '.github/workflows/deploy.yml',
       '          PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}\n',
-      [
-        '          PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}',
-        '          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}',
-        '          # Builds env.production. The deploy below uses the built config and ignores --env.',
-        '          CLOUDFLARE_ENV: production',
-        '',
-      ].join('\n'),
+      '          PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}\n          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}\n',
     ),
-    at('.github/workflows/deploy.yml', 'run: npx wrangler deploy --env production', 'run: npx wrangler deploy'),
     at('docs/deploy.md', '## Checks after a deploy\n', `${snippet('deploy.md').replaceAll('{{adr}}', adrPath(adr).slice('docs/adr/'.length))}## Checks after a deploy\n`),
     at(
       'docs/deploy.md',
@@ -154,22 +83,12 @@ export function edits(adr: string): Edit[] {
     ),
     at(
       'AGENTS.md',
-      'This is a static Astro site, deployed as Cloudflare Workers static assets.',
-      `This is an Astro site, deployed as Cloudflare Workers static assets plus one Worker route, \`POST /api/inquiry\`, for the inquiry form (\`${adrPath(adr)}\`).`,
-    ),
-    at(
-      'AGENTS.md',
-      '| `npm run deploy:dry-run` | `wrangler deploy --dry-run` for the preview Worker and for `--env production`. Needs no credentials. |',
-      '| `npm run deploy:dry-run` | `wrangler deploy --dry-run` for the preview Worker, then for a build with `CLOUDFLARE_ENV=production`, then rebuilds the preview. Needs no credentials. |',
-    ),
-    at(
-      'AGENTS.md',
       '\n## Commands\n',
       [
         '',
         '## Inquiry form',
         '',
-        `The contact page holds an inquiry form (\`src/components/InquiryForm.astro\`) that posts to \`src/pages/api/inquiry.astro\`, the one route with \`prerender = false\`. Keep every other page prerendered: \`tests/inquiry-route.test.ts\` fails when another route opts out. The route validates the fields, checks the honeypot, verifies the Turnstile token with Siteverify and sends the inquiry through Resend (\`src/lib/inquiry/\`). It answers with the contact page re-rendered around the result, so the form works without JavaScript. The variables are in \`.env.example\` and \`docs/deploy.md\`; \`TURNSTILE_SITE_KEY\` is required at build time. \`tests/inquiry.test.ts\` covers the handler with Siteverify and Resend stubbed, \`tests/inquiry-route.test.ts\` the route on \`wrangler dev\`, and \`e2e/inquiry.spec.ts\` the form with and without JavaScript.`,
+        `The contact page holds an inquiry form (\`src/components/InquiryForm.astro\`) that posts to \`src/pages/api/inquiry.astro\`, a Worker route (\`${adrPath(adr)}\` records why). Keep every other page prerendered: \`tests/inquiry-route.test.ts\` fails when another route opts out. The route validates the fields, checks the honeypot, verifies the Turnstile token with Siteverify and sends the inquiry through Resend (\`src/lib/inquiry/\`). It answers with the contact page re-rendered around the result, so the form works without JavaScript. The variables are in \`.env.example\` and \`docs/deploy.md\`; \`TURNSTILE_SITE_KEY\` is required at build time. \`tests/inquiry.test.ts\` covers the handler with Siteverify and Resend stubbed, \`tests/inquiry-route.test.ts\` the route on \`wrangler dev\`, and \`e2e/inquiry.spec.ts\` the form with and without JavaScript.`,
         '',
         '## Commands',
         '',
@@ -178,51 +97,21 @@ export function edits(adr: string): Edit[] {
   ];
 }
 
-const occurrences = (project: string, { path, from }: Edit) =>
-  readFileSync(join(project, path), 'utf8').split(from).length - 1;
-
-function drift(project: string, edit: Edit): string {
-  return `${edit.path} holds ${JSON.stringify(edit.from)} ${occurrences(project, edit)} times, not once.`;
-}
-
-function replaceOnce(project: string, edit: Edit): void {
-  if (occurrences(project, edit) !== 1) throw new ApplyError(drift(project, edit));
-  const file = join(project, edit.path);
-  writeFileSync(file, readFileSync(file, 'utf8').replace(edit.from, () => edit.to));
-}
-
-function editPackageJson(project: string): void {
-  const file = join(project, 'package.json');
-  const json = JSON.parse(readFileSync(file, 'utf8'));
-  json.dependencies = Object.fromEntries(
-    Object.entries({ ...json.dependencies, [ADAPTER.name]: ADAPTER.version }).sort(([a], [b]) => a.localeCompare(b)),
-  );
-  json.scripts['deploy:dry-run'] =
-    'wrangler deploy --dry-run && CLOUDFLARE_ENV=production astro build && wrangler deploy --dry-run && astro build';
-  writeFileSync(file, `${JSON.stringify(json, null, 2)}\n`);
-}
-
 /**
- * Adds the inquiry form to a copy of the astro-site Template: copies files/, writes the ADR and
- * applies the edits. Every edit runs against a check first, so a Template that drifted fails
- * before any file changes. Run `npm install` afterwards to add the adapter to the lockfile.
+ * Adds the inquiry form to an astro-site Project: copies files/, writes the ADR and applies the
+ * edits, moving the Project onto a Worker first when no other add-on has (layers/astro-worker).
+ * Every edit runs against a check first, so a Template that drifted fails before any file changes.
+ * Run `npm install` afterwards to add the adapter to the lockfile.
  */
 export function applyForms(project: string): { adr: string } {
-  if (existsSync(join(project, 'src/pages/api/inquiry.astro'))) {
-    throw new ApplyError(`${project} already has the inquiry form.`);
-  }
+  if (hasForms(project)) throw new ApplyError(`${project} already has the inquiry form.`);
   const adr = nextAdr(project);
-  const all = edits(adr);
-  const drifted = all.filter((edit) => occurrences(project, edit) !== 1).map((edit) => drift(project, edit));
-  if (drifted.length > 0) {
-    throw new ApplyError(
-      `The Template no longer matches the add-on's edits in layers/astro-forms/src/apply.ts:\n${drifted.join('\n')}`,
-    );
-  }
-
-  cpSync(FILES, project, { recursive: true });
-  writeFileSync(join(project, adrPath(adr)), snippet('adr.md').replaceAll('{{number}}', String(Number(adr))));
-  for (const edit of all) replaceOnce(project, edit);
-  editPackageJson(project);
+  applyAddOn(project, {
+    source: 'layers/astro-forms/src/apply.ts',
+    copy: [FILES],
+    write: { [adrPath(adr)]: snippet('adr.md').replaceAll('{{number}}', String(Number(adr))) },
+    edits: edits(adr),
+    workerFirst: ['/api/*'],
+  });
   return { adr: adrPath(adr) };
 }
