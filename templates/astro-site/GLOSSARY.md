@@ -16,6 +16,10 @@ _Avoid_: settings, env, constants
 `brand.json`: the brand's colours, fonts, radii, spacing and theme colour. The ShipKit design kit generates `src/styles/brand.css` from it.
 _Avoid_: theme, design tokens file, style guide
 
+**Primitive**:
+A small component styled only from the Brand contract's token utilities: `Link`, `Button`, `Section`, `ResponsiveImage`, and the form controls in `src/components/form/` (`Field`, `TextInput`, `Textarea`, `Select`, `Checkbox`, `FormError`, `SubmitButton`).
+_Avoid_: atom, widget, base component
+
 **Contact channel**:
 One way a visitor reaches the business (WhatsApp, Telegram, Zalo, phone, email or a booking link), configured in the parameter file's `contact`.
 _Avoid_: social link, CTA

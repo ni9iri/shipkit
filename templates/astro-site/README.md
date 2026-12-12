@@ -16,7 +16,7 @@ A static Astro site served as Cloudflare Workers static assets.
 - `src/lib/env.ts`: `PUBLIC_CF_ANALYTICS_TOKEN` validation.
 - `src/pages/`: one file per route. Home and 404 have a file at the root and one in `src/pages/[locale]/` for every prefixed locale; every other route is one file in `src/pages/[...locale]/`, built for every locale. All of them render the views in `src/views/`.
 - `brand.json`: the Brand contract (colours, fonts, radii, spacing, theme colour). `src/styles/brand.css` is generated from it; see [Brand](#brand).
-- `src/components/`: `Link`, `Button`, `Section`, `Header` (with the mobile menu), `Footer`, `ContactLinks` and `ResponsiveImage`, styled only through the brand's token utilities.
+- `src/components/`: `Link`, `Button`, `Section`, `Header` (with the mobile menu), `Footer`, `ContactLinks` and `ResponsiveImage`, styled only through the brand's token utilities. `src/components/form/` holds the form Primitives; see [Forms](#forms).
 - `src/lib/contact-channels.ts`: the contact-channel links and the checks on `contact` in the parameter file.
 - `src/i18n/`: the `Dictionary` type and one dictionary per locale in `src/i18n/dictionaries/<code>.ts`.
 - `public/_headers`: security headers and caching rules, served by Cloudflare.
@@ -61,3 +61,31 @@ Vietnamese needs the `vietnamese` subset (U+0102-0103, U+0110-0111, U+0128-0129,
 ## Contact channels
 
 `contact` in the parameter file lists the channels (`whatsapp`, `telegram`, `zalo`, `phone`, `email`, `booking`), the order most visitors want them in, and optionally another order per locale in `orderByLocale`. `ContactLinks.astro` renders them on the contact page and in the footer. The WhatsApp link opens with the locale's `contact.whatsappMessage` already typed. `defineSite` rejects a phone number not in E.164 form, a booking URL that is not https, and an order that misses or repeats a configured channel.
+
+## Forms
+
+`src/components/form/` holds the form Primitives. They render plain HTML with native validation attributes and need no client JavaScript. A form posts wherever its `action` points; the Template itself has no endpoint.
+
+| Primitive | Renders |
+| --- | --- |
+| `Field` | The label, hint and error around a control. The controls below use it; use it for a custom control with `fieldIds` from `field.ts`. |
+| `TextInput` | `<input>` of type `text`, `email`, `tel`, `url`, `password`, `search`, `number` or `date`. |
+| `Textarea` | `<textarea>`, with `value` as its content. |
+| `Select` | `<select>` from `options` (`{ value, label, disabled? }`), with `value` selected and an optional empty `placeholder` option. |
+| `Checkbox` | A checkbox before its label, with `value` and `checked`. |
+| `FormError` | A summary with `role="alert"`: a `title`, an optional message in its slot, and `errors` (`{ id, message }`) linking to each field. Renders nothing when empty. |
+| `SubmitButton` | `<button type="submit">` styled like `Button`, with `variant`, `name` and `value`. |
+
+Every control takes `name`, `label`, and optionally `id` (defaults to `name`), `hint`, `error`, `required` and `class` (for the field's wrapper), plus any native attribute of its element, such as `autocomplete`, `minlength` or `pattern`. A `hint` gets the id `<id>-hint` and an `error` gets `<id>-error`; the control's `aria-describedby` lists both, and an `error` sets `aria-invalid="true"`. Errors come from props, so a server or Worker that validates a submission renders the same page with them:
+
+```astro
+<form method="post" action="/api/inquiry">
+  <FormError title="Check these fields" errors={[{ id: 'email', message: 'Enter an email address.' }]} />
+  <TextInput name="email" label="Email" type="email" autocomplete="email" required error="Enter an email address." />
+  <SubmitButton>Send</SubmitButton>
+</form>
+```
+
+The Brand contract has no error colour, so an error shows as a heavier border, bold text and a warning icon in the foreground colour, never colour alone. The browser shows the same border on a field it finds invalid after the visitor edits it (`:user-invalid`).
+
+`/primitives/forms/` shows every control, empty and with errors. It is `noindex` and listed in `UNLISTED_PATHS` in `src/seo.ts`, which keeps it out of the sitemap and `llms.txt`. `e2e/form-primitives.spec.ts` tests it for tab order, `:focus-visible`, the error wiring, and zero axe violations in light, dark and right-to-left. Delete the page, its view and the spec together once the Project has a real form tested the same way.
