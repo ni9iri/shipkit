@@ -1,0 +1,53 @@
+name: Astro admin add-on
+
+# Applies the small admin add-on to copies of the astro-site Template, alone and after the inquiry
+# form add-on, and runs each copy's whole verify. It runs on Template changes too, so a Template edit
+# that breaks the add-on fails here, and on changes to the Worker switch it shares
+# (layers/astro-worker) and the inquiry form it connects to.
+on:
+  pull_request:
+    paths:
+      - layers/astro-admin/**
+      - layers/astro-worker/**
+      - layers/astro-forms/**
+      - templates/astro-site/**
+      - .github/workflows/astro-admin.yml
+  push:
+    branches: [main]
+    paths:
+      - layers/astro-admin/**
+      - layers/astro-worker/**
+      - layers/astro-forms/**
+      - templates/astro-site/**
+      - .github/workflows/astro-admin.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: astro-admin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: layers/astro-admin
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            layers/astro-admin/package-lock.json
+            templates/astro-site/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Install the Playwright browser the Template pins
+        working-directory: templates/astro-site
+        run: npx --yes playwright@$(node -p "require('./package.json').devDependencies['@playwright/test']") install --with-deps chromium
+      - run: npm test
