@@ -1,0 +1,78 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../components/admin/AdminLayout.astro';
+import NoteForm from '../../components/admin/NoteForm.astro';
+import FormStatus from '../../components/form/FormStatus.astro';
+import { adminDatabase } from '../../lib/admin/database.ts';
+import { actorName, signedIn } from '../../lib/admin/guard.ts';
+import { createNote, listNotes, type NoteField, type NoteValues, parseNote } from '../../lib/admin/notes.ts';
+
+// The notes screen: lists the notes and adds one. A save redirects back here (post, redirect,
+// get), so reloading never posts twice.
+export const prerender = false;
+
+const identity = signedIn(Astro.locals);
+const db = adminDatabase(env);
+const { request } = Astro;
+
+let invalid: NoteField[] = [];
+let values: NoteValues | undefined;
+if (request.method === 'POST') {
+  const parsed = parseNote(await request.formData());
+  if (parsed.ok) {
+    await createNote(db, parsed.note, actorName(identity));
+    return Astro.redirect('/admin/?saved=created', 303);
+  }
+  ({ invalid, values } = parsed);
+  Astro.response.status = 422;
+} else if (request.method !== 'GET' && request.method !== 'HEAD') {
+  return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD, POST' } });
+}
+
+const notes = await listNotes(db);
+const saved = Astro.url.searchParams.get('saved');
+const STATUS_TITLES: Record<string, string> = { created: 'Note added.', deleted: 'Note deleted.' };
+const savedTitle = saved === null ? undefined : STATUS_TITLES[saved];
+const formatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+---
+
+<AdminLayout title="Notes" identity={identity} current="/admin/">
+  <h1 class="text-4xl font-bold">Notes</h1>
+  {savedTitle && <FormStatus id="note-status" title={savedTitle} autofocus />}
+  {
+    notes.length === 0 ? (
+      <p class="text-muted-foreground">No notes yet. Add the first one below.</p>
+    ) : (
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-start">
+          <caption class="sr-only">Notes, pinned first, then the most recently saved</caption>
+          <thead>
+            <tr class="border-b border-border">
+              <th scope="col" class="py-2 pe-4 text-start">Title</th>
+              <th scope="col" class="py-2 pe-4 text-start">Status</th>
+              <th scope="col" class="py-2 pe-4 text-start">Saved (UTC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {notes.map((note) => (
+              <tr class="border-b border-border">
+                <td class="py-2 pe-4">
+                  <a href={`/admin/notes/${note.id}/`} class="text-foreground underline underline-offset-4">
+                    {note.title}
+                  </a>
+                  {note.pinned && <span class="ms-2 text-sm text-muted-foreground">(pinned)</span>}
+                </td>
+                <td class="py-2 pe-4">{note.status === 'done' ? 'Done' : 'Open'}</td>
+                <td class="py-2 pe-4 text-sm text-muted-foreground">
+                  {formatter.format(new Date(note.updatedAt))} by {note.updatedBy}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+  <h2 id="add-note" class="text-2xl font-bold">Add a note</h2>
+  <NoteForm action="/admin/" submitLabel="Add note" values={values} invalid={invalid} />
+</AdminLayout>

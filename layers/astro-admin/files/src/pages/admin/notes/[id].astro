@@ -1,0 +1,67 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import NoteForm from '../../../components/admin/NoteForm.astro';
+import FormStatus from '../../../components/form/FormStatus.astro';
+import SubmitButton from '../../../components/form/SubmitButton.astro';
+import { adminDatabase } from '../../../lib/admin/database.ts';
+import { actorName, signedIn } from '../../../lib/admin/guard.ts';
+import {
+  deleteNote,
+  getNote,
+  type NoteField,
+  type NoteValues,
+  noteId,
+  parseNote,
+  updateNote,
+} from '../../../lib/admin/notes.ts';
+
+// One note: edit it, or delete it. Both forms post here, told apart by `intent`.
+export const prerender = false;
+
+const identity = signedIn(Astro.locals);
+const db = adminDatabase(env);
+const { request } = Astro;
+const id = noteId(Astro.params.id);
+const notFound = () => new Response('No such note.', { status: 404, headers: { 'Content-Type': 'text/plain' } });
+if (id === undefined) return notFound();
+const path = `/admin/notes/${id}/`;
+
+let invalid: NoteField[] = [];
+let values: NoteValues | undefined;
+if (request.method === 'POST') {
+  const form = await request.formData();
+  const intent = form.get('intent');
+  if (intent === 'delete') {
+    return (await deleteNote(db, id)) ? Astro.redirect('/admin/?saved=deleted', 303) : notFound();
+  }
+  if (intent !== 'save') return new Response('Unknown intent.', { status: 400 });
+  const parsed = parseNote(form);
+  if (parsed.ok) {
+    return (await updateNote(db, id, parsed.note, actorName(identity)))
+      ? Astro.redirect(`${path}?saved=1`, 303)
+      : notFound();
+  }
+  ({ invalid, values } = parsed);
+  Astro.response.status = 422;
+} else if (request.method !== 'GET' && request.method !== 'HEAD') {
+  return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD, POST' } });
+}
+
+const note = await getNote(db, id);
+if (note === undefined) return notFound();
+const saved = Astro.url.searchParams.has('saved');
+---
+
+<AdminLayout title={note.title} identity={identity} current="/admin/">
+  <p><a href="/admin/" class="text-foreground underline underline-offset-4">All notes</a></p>
+  <h1 class="text-4xl font-bold">Edit note</h1>
+  {saved && <FormStatus id="note-status" title="Note saved." autofocus />}
+  <NoteForm action={path} intent="save" submitLabel="Save note" values={values ?? note} invalid={invalid} />
+  <h2 class="text-2xl font-bold">Delete this note</h2>
+  <form method="post" action={path} class="flex flex-col gap-stack">
+    <input type="hidden" name="intent" value="delete" />
+    <p class="text-muted-foreground">Deleting a note can't be undone.</p>
+    <p><SubmitButton variant="secondary">Delete note</SubmitButton></p>
+  </form>
+</AdminLayout>
