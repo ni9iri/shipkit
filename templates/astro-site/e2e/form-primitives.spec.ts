@@ -11,9 +11,10 @@ const TAB_ORDER = ['name', 'email', 'phone', 'topic', 'message', 'consent'];
 async function focusIndicator(control: Locator) {
   return control.evaluate((el) => {
     const style = getComputedStyle(el);
-    const outline = style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) > 0;
-    const ring = style.boxShadow !== 'none';
-    return { matchesFocusVisible: el.matches(':focus-visible'), visible: outline || ring };
+    // The browser's default focus ring is outline-style: auto, which a bare "has an outline"
+    // check would also accept. The brand ring is a solid outline of at least 2px.
+    const ring = style.outlineStyle === 'solid' && Number.parseFloat(style.outlineWidth) >= 2;
+    return { matchesFocusVisible: el.matches(':focus-visible'), visible: ring };
   });
 }
 
