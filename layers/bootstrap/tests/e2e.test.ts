@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GIT_ENV, tempDir } from './support/dirs.ts';
@@ -21,9 +22,9 @@ function sh(cwd: string, command: string, env: Record<string, string> = {}): voi
   }
 }
 
-function stamp(template: string): string {
+function stamp(template: string, extra: string[] = []): string {
   const dir = join(tempDir(`bootstrap-e2e-${template}-`), 'project');
-  const result = runCli(['init', '--template', template, '--name', 'Acme Studio', '--look', 'client', '--dir', dir, '--git-init'], {
+  const result = runCli(['init', '--template', template, '--name', 'Acme Studio', '--look', 'client', '--dir', dir, '--git-init', ...extra], {
     env: GIT_ENV,
   });
   expect(result.stderr).toBe('');
@@ -37,6 +38,27 @@ describe.runIf(E2E)('a stamped Project passes its own checks', () => {
     () => {
       const dir = stamp('astro-site');
       sh(dir, 'npm ci && npx playwright install chromium && npm run verify', { WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '' });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'astro-site --forms: the inquiry form is in, and npm ci && npm run verify',
+    () => {
+      const dir = stamp('astro-site', ['--forms']);
+      expect(existsSync(join(dir, 'src/pages/api/inquiry.astro'))).toBe(true);
+      expect(readdirSync(join(dir, 'docs/adr')).sort()).toEqual([
+        '0001-hosting-and-ownership.md',
+        '0002-inquiry-form-worker.md',
+        '0003-ui-stack.md',
+      ]);
+      sh(dir, 'npm ci && npx playwright install chromium && npm run verify', {
+        WRANGLER_SEND_METRICS: 'false',
+        CLOUDFLARE_API_TOKEN: '',
+        CLOUDFLARE_ACCOUNT_ID: '',
+        // Turnstile's always-pass test site key; the build requires one.
+        TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+      });
     },
     TIMEOUT,
   );
