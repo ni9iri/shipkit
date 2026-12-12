@@ -4,8 +4,8 @@ import { ADMIN_HEADERS, devIdentity, guardAdmin, isAdminPath } from './lib/admin
 
 // Gates /admin/ behind Cloudflare Access. Public pages are prerendered and never reach it.
 //
-// `import.meta.env.DEV` is true only under `astro dev`; every `astro build` replaces it with
-// `false`, so the dev sign-in below is not in a deployed Worker at all.
+// `__ADMIN_DEV_SIGN_IN__` is true only under `astro dev` (src/lib/admin/integration.ts); every
+// build replaces it with `false`, so the dev sign-in below is not in a deployed Worker at all.
 // tests/admin-route.test.ts checks the built Worker for it.
 export const onRequest = defineMiddleware(async (context, next) => {
   if (context.isPrerendered || !isAdminPath(context.url.pathname)) return next();
@@ -13,7 +13,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const identity = await guardAdmin(context.request, {
     env,
     fetch,
-    dev: import.meta.env.DEV ? devIdentity(context.url) : undefined,
+    dev: __ADMIN_DEV_SIGN_IN__ ? devIdentity(context.url) : undefined,
   });
   if (identity instanceof Response) return identity;
   context.locals.admin = identity;

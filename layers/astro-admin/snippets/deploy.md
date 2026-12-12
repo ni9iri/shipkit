@@ -1,6 +1,6 @@
 ## Small admin
 
-`/admin/` runs on the Worker behind Cloudflare Access, and keeps its data in D1. `docs/adr/{{adr}}` records why. The Worker checks the Access token itself, so a Worker URL that Access doesn't cover, such as `workers.dev`, answers 403. Its settings are in `src/admin.config.ts`, which `npm run wrangler:config` writes into `wrangler.jsonc`; none of them is a secret.
+`/admin/` runs on the Worker behind Cloudflare Access, and keeps its data in D1. `docs/adr/{{adr}}` records why. The Worker checks the Access token itself, so a request that didn't come through Access, on any URL, gets a 403. Its settings are in `src/admin.config.ts`, which `npm run wrangler:config` writes into `wrangler.jsonc`; none of them is a secret.
 
 | Setting in `src/admin.config.ts` | Where it comes from |
 | --- | --- |

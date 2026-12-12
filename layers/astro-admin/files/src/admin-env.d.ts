@@ -9,6 +9,9 @@ declare module 'cloudflare:workers' {
   };
 }
 
+/** True under `astro dev` only; see src/lib/admin/integration.ts. */
+declare const __ADMIN_DEV_SIGN_IN__: boolean;
+
 declare namespace App {
   interface Locals {
     /** Set by src/middleware.ts on every /admin/ request it lets through. */

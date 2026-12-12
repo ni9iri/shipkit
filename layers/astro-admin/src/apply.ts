@@ -38,6 +38,12 @@ export function edits(adr: string): Edit[] {
   return [
     at(
       'astro.config.ts',
+      "import { defineConfig } from 'astro/config';\n",
+      "import { defineConfig } from 'astro/config';\nimport { smallAdmin } from './src/lib/admin/integration.ts';\n",
+    ),
+    at('astro.config.ts', '    localeNotFoundPages,\n  ],\n', '    localeNotFoundPages,\n    smallAdmin(),\n  ],\n'),
+    at(
+      'astro.config.ts',
       "        if (/\\/404\\/?$/.test(pathname) || UNLISTED_PATHS.includes(pathname)) return false;",
       "        if (/\\/404\\/?$/.test(pathname) || UNLISTED_PATHS.includes(pathname)) return false;\n        if (/^\\/admin(\\/|$)/.test(pathname)) return false;",
     ),
@@ -83,7 +89,7 @@ export function edits(adr: string): Edit[] {
     at(
       'docs/deploy.md',
       '- [ ] A file under `https://<domain>/_astro/` returns `Cache-Control: public, max-age=31536000, immutable`.\n',
-      '- [ ] A file under `https://<domain>/_astro/` returns `Cache-Control: public, max-age=31536000, immutable`.\n- [ ] `https://<domain>/admin/` asks you to sign in through Cloudflare Access, then shows the notes; `https://<worker>.<subdomain>.workers.dev/admin/` answers 403.\n',
+      '- [ ] A file under `https://<domain>/_astro/` returns `Cache-Control: public, max-age=31536000, immutable`.\n- [ ] `https://<domain>/admin/` asks you to sign in through Cloudflare Access, then shows the notes.\n',
     ),
     at(
       'AGENTS.md',

@@ -3,7 +3,7 @@
 An opt-in Layer for the astro-site Template: `--admin small`, at most three admin screens inside the site, deployed as the same Worker (`layers/design-kit/src/rules.ts`). `/admin/` renders on the Worker behind Cloudflare Access, with its data in Cloudflare D1. Every public page stays prerendered, and the base Template stays static assets with no Worker script; a Project takes the Worker only when it applies an add-on.
 
 - **Access check.** `src/middleware.ts` gates every `/admin` request. It verifies the `Cf-Access-Jwt-Assertion` token with WebCrypto: RS256 against the team's keys at `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs`, the issuer, the audience (the application's AUD tag), `exp` and `nbf`. It caches the keys for an hour and fetches them once more for an unknown key id, at most every 30 seconds. With no AUD tag, or keys it can't fetch, it refuses (503); any failed check is a 403. It trusts no other header for who is signed in.
-- **Dev sign-in.** Under `astro dev`, a request to a loopback host is signed in as `dev-bypass@localhost`. The middleware reaches that code only through `import.meta.env.DEV`, which every `astro build` replaces with `false`, so the bundler drops it: the Project's `tests/admin-route.test.ts` checks the built Worker holds none of it, and that it refuses a token-less request from `127.0.0.1`.
+- **Dev sign-in.** Under `astro dev`, a request to a loopback host is signed in as `dev-bypass@localhost`. The middleware reaches that code only through `__ADMIN_DEV_SIGN_IN__`, which `src/lib/admin/integration.ts` sets from Astro's command: `true` for `astro dev`, `false` for every build, so the bundler drops it. (Not `import.meta.env.DEV`: Vite sets that in a build too when `NODE_ENV` is `development` or `test`.) The Project's `tests/admin-route.test.ts` checks the built Worker holds none of it, and that it refuses a token-less request from `127.0.0.1`.
 - **CSRF.** A request that isn't GET or HEAD must carry the site's own `Origin`.
 - **D1.** A `DB` binding per Worker and a `migrations/` folder for `wrangler d1 migrations`. Queries live in `src/lib/admin/` and bind every value; a test fails on a query built from strings.
 - **Screens.** Notes (`/admin/`, list and add) and one note (`/admin/notes/<id>/`, edit and delete), built with the form Primitives (`src/components/form/`). With the inquiry form add-on, a third: inquiries (`/admin/inquiries/`). Every screen is `noindex`, sent with `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`, and left out of the sitemap and `llms.txt`.
@@ -24,14 +24,14 @@ Apply the two add-ons in either order. Whichever runs second adds the connection
 
 ## What it changes
 
-New files (`files/`): `src/middleware.ts`; `src/admin.config.ts`, the settings; `src/admin-env.d.ts`, the types for `cloudflare:workers` and `Astro.locals.admin`; `src/lib/admin/` (`access.ts` the token check, `guard.ts` the gate, `config.ts`, `database.ts`, `notes.ts`, `nav.ts`); `src/components/admin/` (`AdminLayout.astro`, `NoteForm.astro`); `src/pages/admin/`; `migrations/0001_notes.sql`; and `tests/admin-access.test.ts`, `tests/admin-notes.test.ts`, `tests/admin-route.test.ts` with `tests/support/access-token.ts` and `tests/support/local-d1.ts`.
+New files (`files/`): `src/middleware.ts`; `src/admin.config.ts`, the settings; `src/admin-env.d.ts`, the types for `cloudflare:workers` and `Astro.locals.admin`; `src/lib/admin/` (`access.ts` the token check, `guard.ts` the gate, `integration.ts` the dev sign-in switch, `config.ts`, `database.ts`, `notes.ts`, `nav.ts`); `src/components/admin/` (`AdminLayout.astro`, `NoteForm.astro`); `src/pages/admin/`; `migrations/0001_notes.sql`; and `tests/admin-access.test.ts`, `tests/admin-notes.test.ts`, `tests/admin-route.test.ts` with `tests/support/access-token.ts` and `tests/support/local-d1.ts`.
 
 Edits, all in `edits()` in `src/apply.ts`, after the Worker switch below:
 
 | File | Edit |
 | --- | --- |
 | `scripts/wrangler-config.ts` (and so `wrangler.jsonc`) | each Worker's `vars` (`CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`) and `d1_databases` from `src/admin.config.ts`; `run_worker_first` gains `/admin` and `/admin/*` |
-| `astro.config.ts` | `/admin` out of the sitemap |
+| `astro.config.ts` | the `smallAdmin()` integration; `/admin` out of the sitemap |
 | `package.json` | `db:migrate:local` |
 | `.github/workflows/deploy.yml`, `preview.yml` | `wrangler d1 migrations apply DB --remote` before each deploy |
 | `docs/deploy.md`, `AGENTS.md` | the setup below and a post-deploy check; the admin's place in the Project and the new command |

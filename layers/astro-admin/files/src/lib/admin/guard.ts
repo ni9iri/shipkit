@@ -38,7 +38,7 @@ export function accessSettings(env: AdminEnv): AccessSettings | undefined {
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-/** Who `astro dev` signs in as. Never in a build: src/middleware.ts reaches this only when `import.meta.env.DEV`. */
+/** Who `astro dev` signs in as. Never in a build: src/middleware.ts reaches this only under `__ADMIN_DEV_SIGN_IN__`. */
 export const DEV_EMAIL = 'dev-bypass@localhost';
 
 /** The dev server's stand-in identity, for a request to a loopback host. */
