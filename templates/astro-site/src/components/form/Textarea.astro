@@ -1,0 +1,18 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import Field from './Field.astro';
+import { CONTROL_CLASSES, type FieldProps, fieldIds } from './field.ts';
+
+interface Props
+  extends FieldProps,
+    Omit<HTMLAttributes<'textarea'>, keyof FieldProps | 'value' | 'aria-describedby' | 'aria-invalid'> {
+  value?: string;
+}
+
+const { name, label, id: idProp, hint, error, required, class: className, value, rows = 5, ...rest } = Astro.props;
+const { id, hintId, errorId, aria } = fieldIds({ name, id: idProp, hint, error });
+---
+
+<Field {id} {label} {hint} {hintId} {error} {errorId} {required} class={className}>
+  <textarea {...rest} {id} {name} {rows} {required} {...aria} class={CONTROL_CLASSES}>{value}</textarea>
+</Field>

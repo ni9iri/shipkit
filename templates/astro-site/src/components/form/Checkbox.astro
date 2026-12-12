@@ -1,0 +1,28 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import Field from './Field.astro';
+import { type FieldProps, fieldIds } from './field.ts';
+
+interface Props
+  extends FieldProps,
+    Omit<HTMLAttributes<'input'>, keyof FieldProps | 'type' | 'aria-describedby' | 'aria-invalid'> {
+  /** The value posted when checked. Browsers post `on` without one. */
+  value?: string;
+  checked?: boolean;
+}
+
+const { name, label, id: idProp, hint, error, required, class: className, ...rest } = Astro.props;
+const { id, hintId, errorId, aria } = fieldIds({ name, id: idProp, hint, error });
+---
+
+<Field {id} {label} {hint} {hintId} {error} {errorId} {required} class={className} inline>
+  <input
+    {...rest}
+    {id}
+    {name}
+    type="checkbox"
+    {required}
+    {...aria}
+    class="mt-0.5 size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+  />
+</Field>

@@ -1,0 +1,49 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import Field from './Field.astro';
+import { CONTROL_CLASSES, type FieldProps, fieldIds } from './field.ts';
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+interface Props
+  extends FieldProps,
+    Omit<HTMLAttributes<'select'>, keyof FieldProps | 'value' | 'aria-describedby' | 'aria-invalid'> {
+  options: readonly SelectOption[];
+  /** The selected option's value. */
+  value?: string;
+  /** A first option with an empty value, such as "Choose a topic". With `required`, the form will not submit with it. */
+  placeholder?: string;
+}
+
+const {
+  name,
+  label,
+  id: idProp,
+  hint,
+  error,
+  required,
+  class: className,
+  options,
+  value,
+  placeholder,
+  ...rest
+} = Astro.props;
+const { id, hintId, errorId, aria } = fieldIds({ name, id: idProp, hint, error });
+---
+
+<Field {id} {label} {hint} {hintId} {error} {errorId} {required} class={className}>
+  <select {...rest} {id} {name} {required} {...aria} class={CONTROL_CLASSES}>
+    {placeholder !== undefined && <option value="">{placeholder}</option>}
+    {
+      options.map((option) => (
+        <option value={option.value} selected={option.value === value} disabled={option.disabled}>
+          {option.label}
+        </option>
+      ))
+    }
+  </select>
+</Field>

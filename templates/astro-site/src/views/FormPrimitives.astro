@@ -1,0 +1,112 @@
+---
+// The form Primitives' demo and test page: noindex, and left out of the sitemap and llms.txt.
+// `e2e/form-primitives.spec.ts` tests it; delete both together once the Project has a real form.
+import BaseLayout from '../components/BaseLayout.astro';
+import Checkbox from '../components/form/Checkbox.astro';
+import FormError from '../components/form/FormError.astro';
+import Select from '../components/form/Select.astro';
+import SubmitButton from '../components/form/SubmitButton.astro';
+import Textarea from '../components/form/Textarea.astro';
+import TextInput from '../components/form/TextInput.astro';
+import Section from '../components/Section.astro';
+import type { Locale } from '../lib/site.ts';
+import site from '../site.config.ts';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+const topics = [
+  { value: 'website', label: 'A new website' },
+  { value: 'redesign', label: 'A redesign' },
+  { value: 'other', label: 'Something else' },
+];
+const hints = {
+  email: 'We reply to this address.',
+  message: 'At least 10 characters.',
+  consent: 'We use your details only to reply.',
+};
+
+// What a server or Worker would send back after validating a bad submission.
+const errors = [
+  { id: 'errors-email', message: 'Enter an email address like name@example.com.' },
+  { id: 'errors-topic', message: 'Choose a topic.' },
+  { id: 'errors-message', message: 'Write at least 10 characters.' },
+  { id: 'errors-consent', message: 'Agree to be contacted so we can reply.' },
+];
+const errorFor = (id: string) => errors.find((error) => error.id === id)?.message;
+---
+
+<BaseLayout locale={locale} title={`Form Primitives · ${site.brand.name}`} noindex>
+  <Section labelledby="forms-title">
+    <h1 id="forms-title" class="text-4xl font-bold">Form Primitives</h1>
+    <p class="max-w-2xl text-lg text-muted-foreground">
+      The Template's form controls, empty and with errors from a server. This page is not indexed.
+    </p>
+  </Section>
+
+  <Section labelledby="inquiry-title" tone="muted">
+    <h2 id="inquiry-title" class="text-2xl font-bold">Inquiry form</h2>
+    <form id="inquiry" method="get" aria-labelledby="inquiry-title" class="flex max-w-2xl flex-col gap-stack">
+      <TextInput name="name" label="Name" autocomplete="name" required />
+      <TextInput name="email" label="Email" type="email" autocomplete="email" hint={hints.email} required />
+      <TextInput name="phone" label="Phone" type="tel" autocomplete="tel" />
+      <Select name="topic" label="Topic" options={topics} placeholder="Choose a topic" required />
+      <Textarea name="message" label="Message" minlength={10} hint={hints.message} required />
+      <Checkbox name="consent" label="You may contact me about this inquiry" value="yes" hint={hints.consent} required />
+      <p><SubmitButton>Send inquiry</SubmitButton></p>
+    </form>
+  </Section>
+
+  <Section labelledby="errors-title">
+    <h2 id="errors-title" class="text-2xl font-bold">With errors from the server</h2>
+    <form id="inquiry-errors" method="get" aria-labelledby="errors-title" class="flex max-w-2xl flex-col gap-stack">
+      <FormError id="errors-summary" title="Check these fields" errors={errors} />
+      <TextInput id="errors-name" name="name" label="Name" autocomplete="name" value="Ada" required />
+      <TextInput
+        id="errors-email"
+        name="email"
+        label="Email"
+        type="email"
+        autocomplete="email"
+        value="ada@"
+        hint={hints.email}
+        error={errorFor('errors-email')}
+        required
+      />
+      <Select
+        id="errors-topic"
+        name="topic"
+        label="Topic"
+        options={topics}
+        placeholder="Choose a topic"
+        error={errorFor('errors-topic')}
+        required
+      />
+      <Textarea
+        id="errors-message"
+        name="message"
+        label="Message"
+        minlength={10}
+        value="Hi"
+        hint={hints.message}
+        error={errorFor('errors-message')}
+        required
+      />
+      <Checkbox
+        id="errors-consent"
+        name="consent"
+        label="You may contact me about this inquiry"
+        value="yes"
+        error={errorFor('errors-consent')}
+        required
+      />
+      <p class="flex flex-wrap gap-3">
+        <SubmitButton>Send inquiry</SubmitButton>
+        <SubmitButton variant="secondary" name="intent" value="draft">Save draft</SubmitButton>
+      </p>
+    </form>
+  </Section>
+</BaseLayout>

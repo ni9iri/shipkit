@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import type { AstroIntegration } from 'astro';
 import { defineConfig } from 'astro/config';
+import { UNLISTED_PATHS } from './src/seo.ts';
 import site from './src/site.config.ts';
 
 function gitSha(): string | undefined {
@@ -55,7 +56,7 @@ export default defineConfig({
       },
       filter: (page) => {
         const { pathname } = new URL(page);
-        if (/\/404\/?$/.test(pathname)) return false;
+        if (/\/404\/?$/.test(pathname) || UNLISTED_PATHS.includes(pathname)) return false;
         if (site.languages.prefixDefaultLocale && pathname === '/') return false;
         return true;
       },

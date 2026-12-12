@@ -1,25 +1,17 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
+import { type ButtonVariant, buttonClasses } from './button-classes.ts';
 import Link from './Link.astro';
 
 interface Props extends Omit<HTMLAttributes<'a'>, 'target' | 'rel'> {
   href: string;
   newTab?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: ButtonVariant;
 }
 
 const { variant = 'primary', class: className, ...rest } = Astro.props;
 ---
 
-<Link
-  class:list={[
-    'inline-flex items-center justify-center gap-2 rounded-md border px-5 py-3 font-body font-semibold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-    variant === 'primary'
-      ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/85'
-      : 'border-border bg-background text-foreground hover:bg-muted',
-    className,
-  ]}
-  {...rest}
->
+<Link class:list={[...buttonClasses(variant), className]} {...rest}>
   <slot />
 </Link>
