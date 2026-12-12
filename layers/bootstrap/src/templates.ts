@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { ApplyError, applyForms } from '../../astro-forms/src/apply.ts';
 import { CheckError } from './errors.ts';
 import type { Project } from './project.ts';
 import { run } from './run.ts';
@@ -23,6 +24,8 @@ export type Template = {
   /** Whether the parameter file takes --domain. */
   takesDomain: boolean;
   seed: (project: Project, seed: Seed) => void;
+  /** Adds the opt-in Worker inquiry form (layers/astro-forms); absent where the Template has none. */
+  forms?: (project: Project) => void;
 };
 
 function seedBrandContract(project: Project, name: string): void {
@@ -59,6 +62,16 @@ const astroSite: Template = {
   ],
   designKit: ['--template', 'astro-site', '--surface', 'content-site'],
   takesDomain: true,
+  forms(project) {
+    try {
+      applyForms(project.dir);
+    } catch (error) {
+      if (error instanceof ApplyError) throw new CheckError(`--forms: ${error.message}`);
+      throw error;
+    }
+    // The add-on adds the Cloudflare adapter to package.json; this brings the lockfile along.
+    run('npm', ['install', '--no-audit', '--no-fund'], { cwd: project.dir });
+  },
   seed(project, { name, slug, domain }) {
     seedBrandContract(project, name);
     project.replaceOnce('src/site.config.ts', "worker: 'example-studio'", `worker: '${slug}'`);

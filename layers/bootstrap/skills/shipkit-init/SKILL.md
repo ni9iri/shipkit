@@ -29,7 +29,7 @@ The CLI needs Node 22.18 or later, git, and no install. `bk init --help` lists e
    - **Where?** `--dir`, a folder that does not exist yet or is empty. For an Astro site, `--domain` when the brief gives the apex domain.
    - **GitHub?** `--github <owner/repo>` when the user wants the repository created now. It is private, and it implies `--git-init`. Never pick the owner yourself.
 
-   `--forms` and `--admin small` exit 2 until their Layer work lands (#48, #49). Say so instead of building them by hand.
+   `--forms` (astro-site only) adds the Worker inquiry form from `layers/astro-forms`: Turnstile, Resend and a `POST /api/inquiry` route, with every other page still prerendered. It needs network for `npm install`, and the Project then needs `TURNSTILE_SITE_KEY` at build time (see its `docs/deploy.md`). `--admin small` exits 2 until #49 lands; say so instead of building it by hand.
 
 3. **Stamp.** Run `bk init` with those flags and show its output: the files design-kit apply wrote, the commit, and the repository and labels when `--github` was given. Exit 2 names a bad or missing flag; fix it and rerun. Exit 1 is a failed step (git, gh, the design kit, or a Template that no longer matches its seed steps) and names it. A failure before the commit leaves `--dir` as it was; a failed `gh` step keeps the local Project and its commit, so finish that step by hand with the command it printed.
 

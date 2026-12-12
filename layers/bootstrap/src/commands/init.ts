@@ -62,8 +62,7 @@ function readSeed(template: Template, values: { name?: string; slug?: string; do
 }
 
 /** Opt-ins whose Layer work has not landed. Each becomes a seed step (and, for --admin, a design kit flag) when it does. */
-function refuseUnbuiltOptIns(values: { forms?: boolean; admin?: string }): void {
-  if (values.forms) throw new UsageError('--forms is not available yet, see #48.');
+function refuseUnbuiltOptIns(values: { admin?: string }): void {
   if (oneOf('admin', values.admin ?? 'none', ADMINS) === 'small') {
     throw new UsageError('--admin small is not available yet, see #49.');
   }
@@ -144,7 +143,8 @@ Options:
   --github <owner/repo> Also create the private repository with gh, push
                         the first commit and seed the triage labels from
                         docs/agents/triage-labels.md (implies --git-init)
-  --forms               Not available yet (#48)
+  --forms               astro-site only: add the Worker inquiry form with Turnstile
+                        and Resend (layers/astro-forms; needs network for npm install)
   --admin <a>           ${ADMINS.join(' | ')}; small is not available yet (#49)
   --help                Show this help
 
@@ -159,6 +159,8 @@ git rev-parse HEAD in this checkout (${SHIPKIT_DIR}).`,
     const repo = values.github;
     if (repo !== undefined && !isRepo(repo)) throw new UsageError(`--github "${repo}" is not owner/repo.`);
     refuseUnbuiltOptIns(values);
+    const forms = values.forms ?? false;
+    if (forms && template.forms === undefined) throw new UsageError(`--forms applies only to astro-site, not ${template.name}.`);
     checkTarget(dir);
 
     const commit = shipkitCommit();
@@ -172,6 +174,7 @@ git rev-parse HEAD in this checkout (${SHIPKIT_DIR}).`,
     stamp(dir, template, (project) => {
       copyInto(join(SHIPKIT_DIR, template.root), files, project.dir);
       template.seed(project, seed);
+      if (forms) template.forms?.(project);
       designKitOutput = applyDesignKit(project, template, look, commit);
       // Inside staging, so a failed commit (no git identity, say) leaves --dir as it was.
       if (commitProject) gitInit(project.dir, `chore: start ${seed.name} from ShipKit ${template.name} at ${commit.slice(0, 7)}`);
