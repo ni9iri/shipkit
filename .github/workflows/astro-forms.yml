@@ -1,0 +1,47 @@
+name: Astro forms add-on
+
+# Applies the inquiry form add-on to a copy of the astro-site Template and runs that copy's whole
+# verify. It runs on Template changes too, so a Template edit that breaks the add-on fails here.
+on:
+  pull_request:
+    paths:
+      - layers/astro-forms/**
+      - templates/astro-site/**
+      - .github/workflows/astro-forms.yml
+  push:
+    branches: [main]
+    paths:
+      - layers/astro-forms/**
+      - templates/astro-site/**
+      - .github/workflows/astro-forms.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: astro-forms-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: layers/astro-forms
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            layers/astro-forms/package-lock.json
+            templates/astro-site/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Install the Playwright browser the Template pins
+        working-directory: templates/astro-site
+        run: npx --yes playwright@$(node -p "require('./package.json').devDependencies['@playwright/test']") install --with-deps chromium
+      - run: npm test
