@@ -61,21 +61,15 @@ function readSeed(template: Template, values: { name?: string; slug?: string; do
   return { name, slug, domain };
 }
 
-/** Opt-ins whose Layer work has not landed. Each becomes a seed step (and, for --admin, a design kit flag) when it does. */
-function refuseUnbuiltOptIns(values: { admin?: string }): void {
-  if (oneOf('admin', values.admin ?? 'none', ADMINS) === 'small') {
-    throw new UsageError('--admin small is not available yet, see #49.');
-  }
-}
-
 function checkTarget(dir: string): void {
   if (!existsSync(dir)) return;
   if (!statSync(dir).isDirectory()) throw new UsageError(`--dir: ${dir} is not a directory.`);
   if (readdirSync(dir).length > 0) throw new UsageError(`--dir: ${dir} is not empty.`);
 }
 
-function applyDesignKit(project: Project, template: Template, look: string, commit: string): string {
-  return run(process.execPath, [DESIGN_KIT_BIN, 'apply', '--project', project.dir, ...template.designKit, '--look', look], {
+function applyDesignKit(project: Project, template: Template, look: string, admin: string, commit: string): string {
+  const args = [...template.designKit, '--look', look, ...(admin === 'none' ? [] : ['--admin', admin])];
+  return run(process.execPath, [DESIGN_KIT_BIN, 'apply', '--project', project.dir, ...args], {
     env: { ...process.env, SHIPKIT_COMMIT: commit },
   });
 }
@@ -145,7 +139,8 @@ Options:
                         docs/agents/triage-labels.md (implies --git-init)
   --forms               astro-site only: add the Worker inquiry form with Turnstile
                         and Resend (layers/astro-forms; needs network for npm install)
-  --admin <a>           ${ADMINS.join(' | ')}; small is not available yet (#49)
+  --admin <a>           ${ADMINS.join(' | ')}; small (astro-site only) adds up to three
+                        admin screens behind Cloudflare Access, on D1 (layers/astro-admin)
   --help                Show this help
 
 The UI ADR records the ShipKit commit from SHIPKIT_COMMIT, or else from
@@ -158,7 +153,10 @@ git rev-parse HEAD in this checkout (${SHIPKIT_DIR}).`,
     const dir = resolve(required('dir', values.dir, 'the folder to create the Project in'));
     const repo = values.github;
     if (repo !== undefined && !isRepo(repo)) throw new UsageError(`--github "${repo}" is not owner/repo.`);
-    refuseUnbuiltOptIns(values);
+    const admin = oneOf('admin', values.admin ?? 'none', ADMINS);
+    if (admin === 'small' && template.admin === undefined) {
+      throw new UsageError(`--admin small applies only to astro-site, not ${template.name}.`);
+    }
     const forms = values.forms ?? false;
     if (forms && template.forms === undefined) throw new UsageError(`--forms applies only to astro-site, not ${template.name}.`);
     checkTarget(dir);
@@ -175,7 +173,8 @@ git rev-parse HEAD in this checkout (${SHIPKIT_DIR}).`,
       copyInto(join(SHIPKIT_DIR, template.root), files, project.dir);
       template.seed(project, seed);
       if (forms) template.forms?.(project);
-      designKitOutput = applyDesignKit(project, template, look, commit);
+      if (admin === 'small') template.admin?.(project);
+      designKitOutput = applyDesignKit(project, template, look, admin, commit);
       // Inside staging, so a failed commit (no git identity, say) leaves --dir as it was.
       if (commitProject) gitInit(project.dir, `chore: start ${seed.name} from ShipKit ${template.name} at ${commit.slice(0, 7)}`);
     });
