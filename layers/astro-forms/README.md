@@ -33,20 +33,9 @@ Edits to the Template's files, all in `edits()` in `src/apply.ts`:
 
 The adapter builds one Worker config per build. `CLOUDFLARE_ENV=production` picks `env.production`; `wrangler deploy` then uses the built config and ignores `--env`, which is why `deploy.yml` changes.
 
-## Wiring `bootstrap init --forms`
+## `bootstrap init --forms`
 
-`bootstrap init` refuses `--forms` until this lands. Wiring it is one seed step in `layers/bootstrap/src/templates.ts`, after the astro-site seed has renamed the Project:
-
-```ts
-import { applyForms } from '../../astro-forms/src/apply.ts';
-// in astroSite.seed, when the operator passed --forms:
-if (forms) {
-  applyForms(project.dir);
-  run('npm', ['install', '--no-audit', '--no-fund'], { cwd: project.dir });
-}
-```
-
-Then add `forms` to `Seed` and pass it from `init`, drop `--forms` from `refuseUnbuiltOptIns` and its help line, and add an init test that a `--forms` Project has `src/pages/api/inquiry.astro`. The edits anchor on Template text that the astro-site seed steps don't touch, so their order doesn't matter.
+`bootstrap init --template astro-site --forms` (`layers/bootstrap`) runs `applyForms` on the stamped Project after its seed, then `npm install` to update the lockfile, all before the design kit writes the UI ADR. The forms ADR therefore takes 0002 and the UI ADR 0003. A drifted Template or a failed install leaves `--dir` untouched. The edits anchor on Template text that the astro-site seed steps don't touch.
 
 ## A store for the small admin
 
