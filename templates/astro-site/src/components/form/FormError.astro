@@ -13,10 +13,15 @@ interface Props {
   /** One entry per invalid field, in the form's order. Give the same message to the field's `error`. */
   errors?: readonly FieldError[];
   id?: string;
+  /**
+   * Focuses the summary when the page loads. Set it on a page the server re-renders after a failed
+   * submission, so keyboard and screen reader users land on the summary and hear it.
+   */
+  autofocus?: boolean;
   class?: string;
 }
 
-const { title, errors = [], id = 'form-error', class: className } = Astro.props;
+const { title, errors = [], id = 'form-error', autofocus = false, class: className } = Astro.props;
 const hasMessage = Astro.slots.has('default');
 const titleId = `${id}-title`;
 ---
@@ -28,6 +33,7 @@ const titleId = `${id}-title`;
       role="alert"
       aria-labelledby={titleId}
       tabindex="-1"
+      {autofocus}
       class:list={[
         'flex flex-col gap-2 rounded-md border-2 border-foreground bg-background p-4 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
         className,

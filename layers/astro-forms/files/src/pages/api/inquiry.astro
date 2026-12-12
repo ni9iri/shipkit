@@ -1,0 +1,39 @@
+---
+import { INQUIRY_FROM_EMAIL, INQUIRY_TO_EMAIL, RESEND_API_KEY, TURNSTILE_SECRET_KEY } from 'astro:env/server';
+import { localeFor } from '../../i18n/index.ts';
+import { readFormCapped } from '../../lib/inquiry/body.ts';
+import { handleInquiry } from '../../lib/inquiry/handle.ts';
+import { PAGE_HEADERS } from '../../lib/inquiry/headers.ts';
+import site from '../../site.config.ts';
+import Contact from '../../views/Contact.astro';
+
+// The one route that runs on the Worker; every other page is prerendered. It answers a form post
+// with the Contact page re-rendered around the form's new state, so the form works without
+// JavaScript. With JavaScript the form posts here with fetch and swaps in the same markup.
+export const prerender = false;
+
+const MAX_BODY_BYTES = 64 * 1024;
+const STATUS = { sent: 200, invalid: 422, 'spam-check': 403, unavailable: 503 } as const;
+
+const { request } = Astro;
+if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
+const form = await readFormCapped(request, MAX_BODY_BYTES);
+if (form === 'too-large') return new Response(null, { status: 413 });
+if (form === 'unreadable') return new Response(null, { status: 400 });
+
+const code = form.get('locale');
+const locale = localeFor(typeof code === 'string' ? code : undefined);
+const result = await handleInquiry(form, {
+  env: { TURNSTILE_SECRET_KEY, RESEND_API_KEY, INQUIRY_TO_EMAIL, INQUIRY_FROM_EMAIL },
+  fetch,
+  remoteIp: request.headers.get('CF-Connecting-IP'),
+  defaultFrom: `"${site.brand.name.replaceAll('"', '')}" <inquiry@${site.domain}>`,
+  locale: locale.code,
+});
+
+Astro.response.status = result.status === 'failed' ? STATUS[result.reason] : STATUS[result.status];
+for (const [name, value] of Object.entries(PAGE_HEADERS)) Astro.response.headers.set(name, value);
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<Contact locale={locale} inquiry={result} />

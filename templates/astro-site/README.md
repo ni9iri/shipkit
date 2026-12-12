@@ -73,7 +73,8 @@ Vietnamese needs the `vietnamese` subset (U+0102-0103, U+0110-0111, U+0128-0129,
 | `Textarea` | `<textarea>`, with `value` as its content. |
 | `Select` | `<select>` from `options` (`{ value, label, disabled? }`), with `value` selected and an optional empty `placeholder` option. |
 | `Checkbox` | A checkbox before its label, with `value` and `checked`. |
-| `FormError` | A summary with `role="alert"`: a `title`, an optional message in its slot, and `errors` (`{ id, message }`) linking to each field. Renders nothing when empty. |
+| `FormError` | A summary with `role="alert"`: a `title`, an optional message in its slot, and `errors` (`{ id, message }`) linking to each field. Renders nothing when empty. `autofocus` focuses it on load, for a page the server re-renders after a failed submission. |
+| `FormStatus` | A success message with `role="status"`: a `title` and an optional message in its slot. `autofocus` focuses it on load, for the page the server renders after a submission. |
 | `SubmitButton` | `<button type="submit">` styled like `Button`, with `variant`, `name` and `value`. |
 
 Every control takes `name`, `label`, and optionally `id` (defaults to `name`), `hint`, `error`, `required` and `class` (for the field's wrapper), plus any native attribute of its element, such as `autocomplete`, `minlength` or `pattern`. A `hint` gets the id `<id>-hint` and an `error` gets `<id>-error`; the control's `aria-describedby` lists both, and an `error` sets `aria-invalid="true"`. Errors come from props, so a server or Worker that validates a submission renders the same page with them:
