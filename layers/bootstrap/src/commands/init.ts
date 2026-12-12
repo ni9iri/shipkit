@@ -1,0 +1,170 @@
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmdirSync, rmSync, statSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { type Command, oneOf, parseOptions, required } from '../cli.ts';
+import { UsageError } from '../errors.ts';
+import { checkGh, isRepo, publish, triageLabels } from '../github.ts';
+import { copyInto, openProject, type Project } from '../project.ts';
+import { run } from '../run.ts';
+import { DESIGN_KIT_BIN, SHIPKIT_DIR, shipkitCommit } from '../shipkit.ts';
+import { type Seed, TEMPLATE_NAMES, TEMPLATES, type Template, templateFiles } from '../templates.ts';
+
+const OPTIONS = {
+  template: { type: 'string' },
+  name: { type: 'string' },
+  slug: { type: 'string' },
+  domain: { type: 'string' },
+  look: { type: 'string' },
+  dir: { type: 'string' },
+  'git-init': { type: 'boolean' },
+  github: { type: 'string' },
+  forms: { type: 'boolean' },
+  admin: { type: 'string' },
+} as const;
+
+// The design kit's --look values; init passes the choice through to design-kit apply.
+const LOOKS = ['client', 'own-brand', 'internal'] as const;
+const ADMINS = ['none', 'small'] as const;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// The astro-site Worker name limit: 63 characters less the "-preview" suffix.
+const SLUG_MAX = 55;
+const APEX = /^(?!www\.)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+
+function slugify(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, SLUG_MAX)
+    .replace(/^-+|-+$/g, '');
+}
+
+function readSeed(template: Template, values: { name?: string; slug?: string; domain?: string }): Seed {
+  const name = required('name', values.name, 'the Project name, as people read it').trim();
+  if (/[\p{Cc}]/u.test(name)) throw new UsageError('--name must be one line of text.');
+  const slug = values.slug ?? slugify(name);
+  if (slug === '' && values.slug === undefined) {
+    throw new UsageError(`--name "${name}" gives no slug: pass --slug <slug> for the package and Worker name.`);
+  }
+  if (!SLUG.test(slug) || slug.length > SLUG_MAX) {
+    throw new UsageError(`--slug "${slug}" must be lowercase letters, digits and inner hyphens, at most ${SLUG_MAX} characters.`);
+  }
+  const { domain } = values;
+  if (domain !== undefined) {
+    if (!template.takesDomain) {
+      const takers = Object.values(TEMPLATES).filter((candidate) => candidate.takesDomain);
+      throw new UsageError(`--domain applies only to ${takers.map((candidate) => candidate.name).join(', ')}.`);
+    }
+    if (!APEX.test(domain)) throw new UsageError(`--domain "${domain}" must be a bare lowercase apex hostname, such as example.com.`);
+  }
+  return { name, slug, domain };
+}
+
+/** Opt-ins whose Layer work has not landed. Each becomes a seed step (and, for --admin, a design kit flag) when it does. */
+function refuseUnbuiltOptIns(values: { forms?: boolean; admin?: string }): void {
+  if (values.forms) throw new UsageError('--forms is not available yet, see #48.');
+  if (oneOf('admin', values.admin ?? 'none', ADMINS) === 'small') {
+    throw new UsageError('--admin small is not available yet, see #49.');
+  }
+}
+
+function checkTarget(dir: string): void {
+  if (!existsSync(dir)) return;
+  if (!statSync(dir).isDirectory()) throw new UsageError(`--dir: ${dir} is not a directory.`);
+  if (readdirSync(dir).length > 0) throw new UsageError(`--dir: ${dir} is not empty.`);
+}
+
+function applyDesignKit(project: Project, template: Template, look: string, commit: string): string {
+  return run(process.execPath, [DESIGN_KIT_BIN, 'apply', '--project', project.dir, ...template.designKit, '--look', look], {
+    env: { ...process.env, SHIPKIT_COMMIT: commit },
+  });
+}
+
+/** Builds the Project in a staging folder beside dir and moves it into place, so a failure leaves no half-made Project. */
+function stamp(dir: string, template: Template, build: (project: Project) => void): void {
+  mkdirSync(dirname(dir), { recursive: true });
+  const staging = mkdtempSync(join(dirname(dir), `.${basename(dir)}-shipkit-init-`));
+  try {
+    build(openProject(staging, template.name));
+    if (existsSync(dir)) rmdirSync(dir);
+    renameSync(staging, dir);
+  } catch (error) {
+    rmSync(staging, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+function gitInit(dir: string, message: string): void {
+  run('git', ['init', '--quiet', '--initial-branch', 'main'], { cwd: dir });
+  run('git', ['add', '--all'], { cwd: dir });
+  run('git', ['commit', '--quiet', '--message', message], { cwd: dir });
+}
+
+export const initCommand: Command = {
+  name: 'init',
+  summary: 'Stamp a new Project from a ShipKit Template',
+  help: `Usage: bootstrap init --template <t> --name <name> --look <l> --dir <path> [options]
+
+Copy a Template's files as git tracks them in this ShipKit checkout into
+--dir, without its template-only proofs. Seed the Project's name into its
+config, then run design-kit apply so the Project starts with its own UI ADR,
+tokens and AGENTS.md UI section. Every input is checked before anything is
+written, and a failure while stamping leaves --dir as it was.
+
+  astro-site   templates/astro-site. Seeds brand.json from the design kit's
+               brand.example.json and src/site.config.ts (Worker name, domain),
+               then regenerates wrangler.jsonc.
+  nextjs-app   The ShipKit root's app files. Seeds src/config.ts.
+
+Options:
+  --template <t>        ${TEMPLATE_NAMES.join(' | ')} (required)
+  --name <name>         Project name as people read it (required)
+  --look <l>            ${LOOKS.join(' | ')}, passed to design-kit apply (required)
+  --dir <path>          Folder to create; it may exist if empty (required)
+  --slug <slug>         Package and Worker name (default: from --name)
+  --domain <host>       Apex domain in src/site.config.ts (astro-site only)
+  --git-init            git init on main and commit the stamped Project
+  --github <owner/repo> Also create the private repository with gh, push
+                        the first commit and seed the triage labels from
+                        docs/agents/triage-labels.md (implies --git-init)
+  --forms               Not available yet (#48)
+  --admin <a>           ${ADMINS.join(' | ')}; small is not available yet (#49)
+  --help                Show this help
+
+The UI ADR records the ShipKit commit from SHIPKIT_COMMIT, or else from
+git rev-parse HEAD in this checkout (${SHIPKIT_DIR}).`,
+  async run(args) {
+    const values = parseOptions(args, OPTIONS);
+    const template: Template = TEMPLATES[oneOf('template', values.template, TEMPLATE_NAMES)];
+    const seed = readSeed(template, values);
+    const look = oneOf('look', values.look, LOOKS);
+    const dir = resolve(required('dir', values.dir, 'the folder to create the Project in'));
+    const repo = values.github;
+    if (repo !== undefined && !isRepo(repo)) throw new UsageError(`--github "${repo}" is not owner/repo.`);
+    refuseUnbuiltOptIns(values);
+    checkTarget(dir);
+
+    const commit = shipkitCommit();
+    const files = templateFiles(template);
+    const labels = repo === undefined ? [] : triageLabels(openProject(join(SHIPKIT_DIR, template.root), template.name));
+    if (repo !== undefined) checkGh();
+
+    let designKitOutput = '';
+    stamp(dir, template, (project) => {
+      copyInto(join(SHIPKIT_DIR, template.root), files, project.dir);
+      template.seed(project, seed);
+      designKitOutput = applyDesignKit(project, template, look, commit);
+    });
+    console.log(`Stamped ${template.name} at ShipKit ${commit.slice(0, 7)} into ${dir}\n${designKitOutput.trimEnd()}`);
+
+    if (values['git-init'] || repo !== undefined) {
+      gitInit(dir, `chore: start ${seed.name} from ShipKit ${template.name} at ${commit.slice(0, 7)}`);
+      console.log('Committed the Project on main.');
+    }
+    if (repo !== undefined) {
+      publish(dir, repo, labels);
+      console.log(`Created ${repo} (private), pushed main and seeded ${labels.map((label) => label.name).join(', ')}.`);
+    }
+  },
+};
