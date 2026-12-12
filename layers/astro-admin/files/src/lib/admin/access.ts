@@ -37,6 +37,8 @@ export interface AccessVerifierOptions {
   keysTtlMs?: number;
   /** The least time between two fetches, so tokens with made-up key ids can't make the Worker refetch on every request. */
   refetchAfterMs?: number;
+  /** After a failed fetch, how long requests are refused without calling the certs endpoint again. */
+  retryAfterFailureMs?: number;
 }
 
 export interface AccessVerifier {
@@ -75,14 +77,18 @@ async function importKeys(body: unknown): Promise<Map<string, CryptoKey>> {
     if (jwk.kty !== 'RSA' || typeof jwk.kid !== 'string' || typeof jwk.n !== 'string' || typeof jwk.e !== 'string') {
       continue;
     }
-    const key = await crypto.subtle.importKey(
-      'jwk',
-      { kty: 'RSA', n: jwk.n, e: jwk.e, alg: 'RS256' },
-      ALGORITHM,
-      false,
-      ['verify'],
-    );
-    byId.set(jwk.kid, key);
+    try {
+      const key = await crypto.subtle.importKey(
+        'jwk',
+        { kty: 'RSA', n: jwk.n, e: jwk.e, alg: 'RS256' },
+        ALGORITHM,
+        false,
+        ['verify'],
+      );
+      byId.set(jwk.kid, key);
+    } catch {
+      // One key the runtime can't import must not lock out tokens signed by the others.
+    }
   }
   return byId;
 }
@@ -99,18 +105,28 @@ export function createAccessVerifier({
   now = Date.now,
   keysTtlMs = 60 * 60 * 1000,
   refetchAfterMs = 30 * 1000,
+  retryAfterFailureMs = 5 * 1000,
 }: AccessVerifierOptions): AccessVerifier {
   const certsUrl = `${teamDomain}/cdn-cgi/access/certs`;
   let keys: Keys | undefined;
   let pending: Promise<Keys> | undefined;
+  let failedAt: number | undefined;
 
   const fetchKeys = () => {
+    // While the certs endpoint is failing, refuse at once instead of calling it on every request.
+    if (failedAt !== undefined && now() - failedAt < retryAfterFailureMs) {
+      return Promise.reject(new Error('certs failed moments ago'));
+    }
     pending ??= (async () => {
       try {
         const response = await fetch(certsUrl, { headers: { Accept: 'application/json' } });
         if (!response.ok) throw new Error(`certs answered ${response.status}`);
         keys = { byId: await importKeys(await response.json()), fetchedAt: now() };
+        failedAt = undefined;
         return keys;
+      } catch (error) {
+        failedAt = now();
+        throw error;
       } finally {
         pending = undefined;
       }

@@ -138,6 +138,34 @@ describe('the Access token check', () => {
     expect(await verify(await signToken(key, claims(NOW)))).toEqual({ ok: false, reason: 'keys-unavailable' });
   });
 
+  it('backs off after a failed fetch instead of calling the certs endpoint on every request', async () => {
+    let now = NOW * 1000;
+    let status = 500;
+    const calls: string[] = [];
+    const fetch = (async (input: RequestInfo | URL) => {
+      calls.push(String(input));
+      return Response.json({ keys: [key.publicJwk] }, { status });
+    }) as typeof globalThis.fetch;
+    const { verify } = createAccessVerifier({ teamDomain: TEAM_DOMAIN, aud: AUD, fetch, now: () => now });
+    const token = await signToken(key, claims(NOW));
+    for (let i = 0; i < 3; i++) expect(await verify(token)).toEqual({ ok: false, reason: 'keys-unavailable' });
+    expect(calls).toHaveLength(1);
+
+    status = 200;
+    now += 5 * 1000;
+    expect((await verify(token)).ok).toBe(true);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('skips a published key it cannot import, and still accepts tokens signed by the others', async () => {
+    const fetch = (async () =>
+      Response.json({
+        keys: [{ kty: 'RSA', kid: 'broken', n: '!!', e: 'AQAB' }, key.publicJwk],
+      })) as typeof globalThis.fetch;
+    const { verify } = createAccessVerifier({ teamDomain: TEAM_DOMAIN, aud: AUD, fetch, now: () => NOW * 1000 });
+    expect((await verify(await signToken(key, claims(NOW)))).ok).toBe(true);
+  });
+
   it('caches the keys, and fetches them again after the TTL', async () => {
     let now = NOW * 1000;
     const { verify, calls } = verifier({ at: () => now });
