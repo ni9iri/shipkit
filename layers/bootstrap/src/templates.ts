@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { applyAdmin } from '../../astro-admin/src/apply.ts';
 import { ApplyError, applyForms } from '../../astro-forms/src/apply.ts';
 import { CheckError } from './errors.ts';
 import type { Project } from './project.ts';
@@ -26,6 +27,8 @@ export type Template = {
   seed: (project: Project, seed: Seed) => void;
   /** Adds the opt-in Worker inquiry form (layers/astro-forms); absent where the Template has none. */
   forms?: (project: Project) => void;
+  /** Adds the opt-in small admin behind Cloudflare Access, on D1 (layers/astro-admin). */
+  admin?: (project: Project) => void;
 };
 
 function seedBrandContract(project: Project, name: string): void {
@@ -70,6 +73,16 @@ const astroSite: Template = {
       throw error;
     }
     // The add-on adds the Cloudflare adapter to package.json; this brings the lockfile along.
+    run('npm', ['install', '--no-audit', '--no-fund'], { cwd: project.dir });
+  },
+  admin(project) {
+    try {
+      applyAdmin(project.dir);
+    } catch (error) {
+      // Both add-ons throw astro-worker's ApplyError.
+      if (error instanceof ApplyError) throw new CheckError(`--admin small: ${error.message}`);
+      throw error;
+    }
     run('npm', ['install', '--no-audit', '--no-fund'], { cwd: project.dir });
   },
   seed(project, { name, slug, domain }) {

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GIT_ENV, tempDir } from './support/dirs.ts';
@@ -57,6 +57,29 @@ describe.runIf(E2E)('a stamped Project passes its own checks', () => {
         CLOUDFLARE_API_TOKEN: '',
         CLOUDFLARE_ACCOUNT_ID: '',
         // Turnstile's always-pass test site key; the build requires one.
+        TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+      });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'astro-site --forms --admin small: both add-ons, and npm ci && npm run verify',
+    () => {
+      const dir = stamp('astro-site', ['--forms', '--admin', 'small']);
+      expect(existsSync(join(dir, 'src/admin.config.ts'))).toBe(true);
+      expect(existsSync(join(dir, 'src/pages/api/inquiry.astro'))).toBe(true);
+      expect(readdirSync(join(dir, 'docs/adr')).sort()).toEqual([
+        '0001-hosting-and-ownership.md',
+        '0002-inquiry-form-worker.md',
+        '0003-small-admin.md',
+        '0004-ui-stack.md',
+      ]);
+      expect(readFileSync(join(dir, 'docs/adr/0004-ui-stack.md'), 'utf8')).toMatch(/^- Admin: small$/m);
+      sh(dir, 'npm ci && npx playwright install chromium && npm run verify', {
+        WRANGLER_SEND_METRICS: 'false',
+        CLOUDFLARE_API_TOKEN: '',
+        CLOUDFLARE_ACCOUNT_ID: '',
         TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
       });
     },

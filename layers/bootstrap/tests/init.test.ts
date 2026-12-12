@@ -28,7 +28,7 @@ describe('usage', () => {
     [['init', '--template', 'nextjs-app', '--name', 'X', '--domain', 'x.com', '--look', 'client', '--dir', 'x'], /--domain applies only to astro-site/],
     [['init', '--template', 'astro-site', '--name', 'X', '--look', 'client', '--dir', 'x', '--github', 'nope'], /--github "nope" is not owner\/repo/],
     [['init', '--template', 'nextjs-app', '--name', 'X', '--look', 'client', '--dir', 'x', '--forms'], /--forms applies only to astro-site/],
-    [['init', '--template', 'astro-site', '--name', 'X', '--look', 'client', '--dir', 'x', '--admin', 'small'], /--admin small is not available yet, see #49/],
+    [['init', '--template', 'nextjs-app', '--name', 'X', '--look', 'client', '--dir', 'x', '--admin', 'small'], /--admin small applies only to astro-site/],
     [['init', '--template', 'astro-site', '--name', 'X', '--look', 'client', '--dir', 'x', '--admin', 'large'], /Unknown --admin "large"/],
     [['init', '--template', 'astro-site', '--name', 'X', '--look', 'client', '--dir', 'x', '--bogus'], /Unknown option '--bogus'/],
   ])('%j exits 2', (args, message) => {

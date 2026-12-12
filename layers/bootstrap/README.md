@@ -52,9 +52,9 @@ Each seed step replaces one exact piece of Template text. When the Template no l
 
 `--github <owner/repo>` implies `--git-init`. It checks `gh auth status` before writing anything, then runs `gh repo create <owner/repo> --private --source <dir> --remote origin --push` and `gh label create <label> --description <meaning> --force` for each row of the Project's `docs/agents/triage-labels.md`. A failed `gh` step exits 1 naming the command; the local Project and its commit stay.
 
-## Opt-ins not built yet
+## Opt-ins
 
-`--forms` (astro-site only) runs `layers/astro-forms`' `applyForms` after the seed, then `npm install` to update the lockfile. Its ADR takes the next number, so the design kit's UI ADR follows it. `--admin small` (#49) exits 2 with "not available yet". When it lands it becomes the same kind of step, and `--admin` is also passed to `design-kit apply`, which already decides `--admin small`.
+`--forms` (astro-site only) runs `layers/astro-forms`' `applyForms` after the seed, then `npm install` to update the lockfile. Its ADR takes the next number, so the design kit's UI ADR follows it. `--admin small` (astro-site only) runs `layers/astro-admin`' `applyAdmin` after `--forms`, then `npm install`, and passes `--admin small` to `design-kit apply`. With both opt-ins the ADRs are 0002 forms, 0003 admin and 0004 UI stack.
 
 ## Tests
 

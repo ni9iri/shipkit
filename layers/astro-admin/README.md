@@ -55,13 +55,9 @@ The Project's `docs/deploy.md` carries these steps; in short:
 
 None of these values is a secret: `npm run wrangler:config` writes them into `wrangler.jsonc` per Worker (`vars` and `d1_databases` don't inherit into `env.production`, so each is set for both). Until a Worker's AUD tag is set, its `/admin/` answers 503 to everyone.
 
-## Wiring `bootstrap init --admin small`
+## `bootstrap init --admin small`
 
-`bootstrap init` accepts `--admin small` but exits 2 with "not available yet" (`refuseUnbuiltOptIns` in `layers/bootstrap/src/commands/init.ts`). Wiring it is one step, shaped like `--forms`:
-
-- In `layers/bootstrap/src/templates.ts`, give `Template` an optional `admin?: (project: Project) => void`, and give astro-site one that runs `applyAdmin(project.dir)` (turning an `ApplyError` into a `CheckError` prefixed `--admin small:`), then `npm install --no-audit --no-fund` in the Project.
-- In `init.ts`, drop the refusal and its help note, refuse `--admin small` for a Template without `admin`, and call `template.admin?.(project)` after `template.forms?.(project)` and before the design kit; the add-ons work in either order. `--admin small` also becomes a design kit flag there, as the refusal's comment says.
-- Add an init test that an `--admin small` Project has `src/admin.config.ts`, and an e2e case that one runs `npm ci && npm run verify`.
+`bootstrap init --template astro-site --admin small` (`layers/bootstrap`) runs `applyAdmin` on the stamped Project after the seed and after `--forms` if given, then `npm install`. It also passes `--admin small` to the design kit, so the UI ADR records the decision. A drifted Template or a failed install leaves `--dir` untouched.
 
 ## Proving it works
 
