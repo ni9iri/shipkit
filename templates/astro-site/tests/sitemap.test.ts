@@ -4,10 +4,10 @@ import { defineSite } from '../src/lib/site.ts';
 import { AI_TRAINING_CRAWLERS, renderRobotsTxt } from '../src/seo.ts';
 import site from '../src/site.config.ts';
 import { fetchPath } from './support/http.ts';
-import { builtPages, localeRoute, pageLocaleAndRoute } from './support/pages.ts';
+import { indexedPages, localeRoute, noindexPages, pageLocaleAndRoute } from './support/pages.ts';
 
 describe('sitemap, robots.txt and llms.txt', () => {
-  const pages = builtPages();
+  const pages = indexedPages();
 
   it('serves robots.txt with the sitemap URL and policy matching site.config', async () => {
     const response = await fetchPath('/robots.txt');
@@ -68,6 +68,17 @@ describe('sitemap, robots.txt and llms.txt', () => {
     const body = await response.text();
     for (const page of pages) {
       expect(body).toContain(`(${new URL(page, site.url).href})`);
+    }
+  });
+
+  it('leaves every noindex page out of the sitemap and llms.txt', async () => {
+    const unlisted = noindexPages();
+    expect(unlisted).toContain('/primitives/forms/');
+    const sitemaps = await Promise.all(
+      ['/sitemap-index.xml', '/sitemap-0.xml', '/llms.txt'].map(async (path) => (await fetchPath(path)).text()),
+    );
+    for (const page of unlisted) {
+      for (const body of sitemaps) expect(body).not.toContain(new URL(page, site.url).href);
     }
   });
 });

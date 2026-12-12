@@ -62,6 +62,9 @@ export const PAGES: readonly PageEntry[] = [
   },
 ];
 
+/** Built pages marked `noindex` and left out of the sitemap and `llms.txt`: the form Primitives demo. */
+export const UNLISTED_PATHS: readonly string[] = ['/primitives/forms/'];
+
 /** Absolute URL for a locale and locale-free route, always ending with `/`. */
 export function pageUrl(site: Site, locale: Locale, route: string): string {
   const prefix = site.prefixedLocales.some((l) => l.code === locale.code) ? `/${locale.code}/` : '/';

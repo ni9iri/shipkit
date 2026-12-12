@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { parseAnalyticsToken, parseSiteEnv } from '../src/lib/env.ts';
 import site from '../src/site.config.ts';
 import { fetchHtml, fetchPath } from './support/http.ts';
-import { builtPages, localeRoute, pageLocaleAndRoute } from './support/pages.ts';
+import { indexedPages, localeRoute, pageLocaleAndRoute } from './support/pages.ts';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const OG_LOCALE = /^[a-z]{2,3}_[A-Z]{2}$/;
@@ -20,7 +20,7 @@ function headSha(): string | undefined {
 }
 
 describe('page head SEO metadata', () => {
-  const pages = builtPages();
+  const pages = indexedPages();
   const sha = headSha();
 
   for (const page of pages) {

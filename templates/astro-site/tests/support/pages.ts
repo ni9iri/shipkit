@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Locale } from '../../src/lib/site.ts';
 import site from '../../src/site.config.ts';
@@ -15,6 +15,19 @@ export function builtPages(): string[] {
     .map((file) => `/${file.replace(/index\.html$/, '')}`)
     .filter((path) => !(site.languages.prefixDefaultLocale && path === '/'))
     .sort();
+}
+
+const NOINDEX = /<meta name="robots" content="noindex"/;
+
+/** The built pages search engines may index: every built page that is not `noindex`. */
+export function indexedPages(): string[] {
+  return builtPages().filter((path) => !NOINDEX.test(readFileSync(`${dist}${path.slice(1)}index.html`, 'utf8')));
+}
+
+/** The built pages marked `noindex`, such as the form Primitives demo. */
+export function noindexPages(): string[] {
+  const indexed = new Set(indexedPages());
+  return builtPages().filter((path) => !indexed.has(path));
 }
 
 /**
