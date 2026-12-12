@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hasAdmin, inquiriesChange } from '../../astro-admin/src/apply.ts';
 import { ApplyError, applyAddOn, type Edit, filesUnder, nextAdr } from '../../astro-worker/src/worker.ts';
 
 export { ADAPTER, ApplyError } from '../../astro-worker/src/worker.ts';
@@ -88,7 +89,7 @@ export function edits(adr: string): Edit[] {
         '',
         '## Inquiry form',
         '',
-        `The contact page holds an inquiry form (\`src/components/InquiryForm.astro\`) that posts to \`src/pages/api/inquiry.astro\`, a Worker route (\`${adrPath(adr)}\` records why). Keep every other page prerendered: \`tests/inquiry-route.test.ts\` fails when another route opts out. The route validates the fields, checks the honeypot, verifies the Turnstile token with Siteverify and sends the inquiry through Resend (\`src/lib/inquiry/\`). It answers with the contact page re-rendered around the result, so the form works without JavaScript. The variables are in \`.env.example\` and \`docs/deploy.md\`; \`TURNSTILE_SITE_KEY\` is required at build time. \`tests/inquiry.test.ts\` covers the handler with Siteverify and Resend stubbed, \`tests/inquiry-route.test.ts\` the route on \`wrangler dev\`, and \`e2e/inquiry.spec.ts\` the form with and without JavaScript.`,
+        `The contact page holds an inquiry form (\`src/components/InquiryForm.astro\`) that posts to \`src/pages/api/inquiry.astro\`, a Worker route (\`${adrPath(adr)}\` records why). Keep the public pages prerendered: \`tests/inquiry-route.test.ts\` fails when another route outside \`/admin/\` opts out. The route validates the fields, checks the honeypot, verifies the Turnstile token with Siteverify and sends the inquiry through Resend (\`src/lib/inquiry/\`). It answers with the contact page re-rendered around the result, so the form works without JavaScript. The variables are in \`.env.example\` and \`docs/deploy.md\`; \`TURNSTILE_SITE_KEY\` is required at build time. \`tests/inquiry.test.ts\` covers the handler with Siteverify and Resend stubbed, \`tests/inquiry-route.test.ts\` the route on \`wrangler dev\`, and \`e2e/inquiry.spec.ts\` the form with and without JavaScript.`,
         '',
         '## Commands',
         '',
@@ -101,16 +102,19 @@ export function edits(adr: string): Edit[] {
  * Adds the inquiry form to an astro-site Project: copies files/, writes the ADR and applies the
  * edits, moving the Project onto a Worker first when no other add-on has (layers/astro-worker).
  * Every edit runs against a check first, so a Template that drifted fails before any file changes.
+ * With the small admin already applied, it also stores each inquiry in the admin's D1 database
+ * (layers/astro-admin, `inquiriesChange`).
  * Run `npm install` afterwards to add the adapter to the lockfile.
  */
 export function applyForms(project: string): { adr: string } {
   if (hasForms(project)) throw new ApplyError(`${project} already has the inquiry form.`);
   const adr = nextAdr(project);
+  const admin = hasAdmin(project) ? inquiriesChange(project) : undefined;
   applyAddOn(project, {
     source: 'layers/astro-forms/src/apply.ts',
-    copy: [FILES],
-    write: { [adrPath(adr)]: snippet('adr.md').replaceAll('{{number}}', String(Number(adr))) },
-    edits: edits(adr),
+    copy: [FILES, ...(admin?.copy ?? [])],
+    write: { [adrPath(adr)]: snippet('adr.md').replaceAll('{{number}}', String(Number(adr))), ...admin?.write },
+    edits: [...edits(adr), ...(admin?.edits ?? [])],
     workerFirst: ['/api/*'],
   });
   return { adr: adrPath(adr) };
