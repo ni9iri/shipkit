@@ -3,6 +3,7 @@ import * as cheerio from 'cheerio';
 import { beforeAll, describe, expect, it } from 'vitest';
 import Checkbox from '../src/components/form/Checkbox.astro';
 import FormError from '../src/components/form/FormError.astro';
+import FormStatus from '../src/components/form/FormStatus.astro';
 import Select from '../src/components/form/Select.astro';
 import SubmitButton from '../src/components/form/SubmitButton.astro';
 import Textarea from '../src/components/form/Textarea.astro';
@@ -162,6 +163,33 @@ describe('FormError', () => {
   it('renders a form-level message from its slot', async () => {
     const $ = await render(FormError, { title: 'Not sent' }, 'Try again in a minute.');
     expect($('[role="alert"]').text()).toContain('Try again in a minute.');
+  });
+
+  it('takes focus on load with autofocus, so a page re-rendered by the server announces it', async () => {
+    const errors = [{ id: 'email', message: 'Enter an email address.' }];
+    const $ = await render(FormError, { title: 'Check the form', errors, autofocus: true });
+    const summary = $('[role="alert"]');
+    expect(summary.attr('autofocus')).toBeDefined();
+    expect(summary.attr('tabindex')).toBe('-1');
+    expect((await render(FormError, { title: 'Check the form', errors }))('[autofocus]').length).toBe(0);
+  });
+});
+
+describe('FormStatus', () => {
+  it('announces a success message with role="status", labelled by its title', async () => {
+    const $ = await render(FormStatus, { id: 'sent', title: 'Message sent' }, 'We reply within a day.');
+    const status = $('[role="status"]');
+    expect(status.attr('id')).toBe('sent');
+    expect(status.attr('aria-labelledby')).toBe('sent-title');
+    expect($('#sent-title').text().trim()).toBe('Message sent');
+    expect(status.text()).toContain('We reply within a day.');
+    expect(status.attr('tabindex')).toBe('-1');
+    expect(status.attr('autofocus')).toBeUndefined();
+  });
+
+  it('takes focus on load with autofocus', async () => {
+    const $ = await render(FormStatus, { title: 'Message sent', autofocus: true });
+    expect($('[role="status"]').attr('autofocus')).toBeDefined();
   });
 });
 

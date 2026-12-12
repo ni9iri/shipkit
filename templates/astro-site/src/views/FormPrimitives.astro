@@ -4,6 +4,7 @@
 import BaseLayout from '../components/BaseLayout.astro';
 import Checkbox from '../components/form/Checkbox.astro';
 import FormError from '../components/form/FormError.astro';
+import FormStatus from '../components/form/FormStatus.astro';
 import Select from '../components/form/Select.astro';
 import SubmitButton from '../components/form/SubmitButton.astro';
 import Textarea from '../components/form/Textarea.astro';
@@ -108,5 +109,12 @@ const errorFor = (id: string) => errors.find((error) => error.id === id)?.messag
         <SubmitButton variant="secondary" name="intent" value="draft">Save draft</SubmitButton>
       </p>
     </form>
+  </Section>
+
+  <Section labelledby="sent-title" tone="muted">
+    <h2 id="sent-title" class="text-2xl font-bold">After a successful submission</h2>
+    <FormStatus id="sent-status" title="Message sent" class="max-w-2xl">
+      Thank you. We reply within one working day.
+    </FormStatus>
   </Section>
 </BaseLayout>
