@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { ApplyError as AdminApplyError, applyAdmin } from '../../astro-admin/src/apply.ts';
+import { applyAdmin } from '../../astro-admin/src/apply.ts';
 import { ApplyError, applyForms } from '../../astro-forms/src/apply.ts';
 import { CheckError } from './errors.ts';
 import type { Project } from './project.ts';
@@ -79,9 +79,8 @@ const astroSite: Template = {
     try {
       applyAdmin(project.dir);
     } catch (error) {
-      if (error instanceof AdminApplyError || error instanceof ApplyError) {
-        throw new CheckError(`--admin small: ${(error as Error).message}`);
-      }
+      // Both add-ons throw astro-worker's ApplyError.
+      if (error instanceof ApplyError) throw new CheckError(`--admin small: ${error.message}`);
       throw error;
     }
     run('npm', ['install', '--no-audit', '--no-fund'], { cwd: project.dir });
