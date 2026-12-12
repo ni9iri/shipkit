@@ -1,17 +1,22 @@
 name: Astro forms add-on
 
 # Applies the inquiry form add-on to a copy of the astro-site Template and runs that copy's whole
-# verify. It runs on Template changes too, so a Template edit that breaks the add-on fails here.
+# verify. It runs on Template changes too, so a Template edit that breaks the add-on fails here, and
+# on changes to the Worker switch it shares (layers/astro-worker) and the small admin it connects to.
 on:
   pull_request:
     paths:
       - layers/astro-forms/**
+      - layers/astro-worker/**
+      - layers/astro-admin/**
       - templates/astro-site/**
       - .github/workflows/astro-forms.yml
   push:
     branches: [main]
     paths:
       - layers/astro-forms/**
+      - layers/astro-worker/**
+      - layers/astro-admin/**
       - templates/astro-site/**
       - .github/workflows/astro-forms.yml
 

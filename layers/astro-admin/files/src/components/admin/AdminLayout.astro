@@ -1,0 +1,59 @@
+---
+import '../../styles/global.css';
+import type { AccessIdentity } from '../../lib/admin/access.ts';
+import { ADMIN_NAV } from '../../lib/admin/nav.ts';
+import site from '../../site.config.ts';
+
+interface Props {
+  title: string;
+  /** Who Cloudflare Access let in, from `Astro.locals.admin`. */
+  identity: AccessIdentity;
+  /** The current screen's nav entry. */
+  current: string;
+}
+
+// The admin's own frame: no public header, footer, analytics or SEO metadata. The admin is in
+// English, whatever the site's locales.
+const { title, identity, current } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{`${title} · Admin · ${site.brand.name}`}</title>
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <header class="border-b border-border px-gutter py-4">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4">
+        <nav aria-label="Admin" class="flex flex-wrap items-center gap-6">
+          <p class="font-heading font-bold">{site.brand.name} admin</p>
+          <ul class="flex flex-wrap gap-4">
+            {
+              ADMIN_NAV.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    aria-current={item.href === current ? 'page' : undefined}
+                    class="text-foreground underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <p class="text-sm text-muted-foreground">Signed in as {identity.email ?? identity.subject}</p>
+      </div>
+    </header>
+    <main class="flex-1 px-gutter py-section">
+      <div class="mx-auto flex max-w-5xl flex-col gap-stack">
+        <slot />
+      </div>
+    </main>
+  </body>
+</html>

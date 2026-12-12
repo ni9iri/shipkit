@@ -7,6 +7,8 @@ on:
       - layers/bootstrap/**
       - layers/design-kit/**
       - layers/astro-forms/**
+      - layers/astro-admin/**
+      - layers/astro-worker/**
       - templates/astro-site/**
       - src/**
       - prisma/**
@@ -34,6 +36,8 @@ on:
       - layers/bootstrap/**
       - layers/design-kit/**
       - layers/astro-forms/**
+      - layers/astro-admin/**
+      - layers/astro-worker/**
       - templates/astro-site/**
       - src/**
       - prisma/**

@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const template = fileURLToPath(new URL('../../../../templates/astro-site/', import.meta.url));
+export const template = fileURLToPath(new URL('../../../templates/astro-site/', import.meta.url));
 
 /**
  * Template-only proofs, which `bootstrap init` leaves out of a Project: they prove the Template
- * works for a second Project, locale and brand, and their fixtures have no inquiry form copy.
+ * works for a second Project, locale and brand, and their fixtures hold none of the add-ons' copy.
  */
 export const TEMPLATE_ONLY = [
   'tests/second-project.test.ts',
@@ -19,7 +19,7 @@ export const TEMPLATE_ONLY = [
 
 /** A copy of the Template's tracked files in a temporary directory, as a new Project starts. */
 export function copyTemplate(name: string, { projectFilesOnly = false } = {}): string {
-  const project = mkdtempSync(join(tmpdir(), `astro-forms-${name}-`));
+  const project = mkdtempSync(join(tmpdir(), `astro-addon-${name}-`));
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: template, encoding: 'utf8' })
     .split('\0')
     .filter(Boolean)

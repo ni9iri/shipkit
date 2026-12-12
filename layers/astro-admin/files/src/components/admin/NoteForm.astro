@@ -1,0 +1,48 @@
+---
+import { NOTE_FIELDS, NOTE_LIMITS, type NoteField, type NoteValues } from '../../lib/admin/notes.ts';
+import Checkbox from '../form/Checkbox.astro';
+import FormError from '../form/FormError.astro';
+import Select from '../form/Select.astro';
+import SubmitButton from '../form/SubmitButton.astro';
+import Textarea from '../form/Textarea.astro';
+import TextInput from '../form/TextInput.astro';
+
+interface Props {
+  /** Where the form posts. */
+  action: string;
+  submitLabel: string;
+  values?: NoteValues;
+  /** Fields the server rejected; their errors show on the field and in a focused summary. */
+  invalid?: readonly NoteField[];
+  /** Posted as `intent`, for a page with more than one form. */
+  intent?: string;
+}
+
+const MESSAGES: Record<NoteField, string> = {
+  title: `Enter a title of up to ${NOTE_LIMITS.title} characters.`,
+  body: `Keep the note to ${NOTE_LIMITS.body.toLocaleString('en')} characters or fewer.`,
+  status: 'Choose a status.',
+  pinned: 'Choose whether to pin the note.',
+};
+const STATUSES = [
+  { value: 'open', label: 'Open' },
+  { value: 'done', label: 'Done' },
+];
+
+const { action, submitLabel, values, invalid = [], intent } = Astro.props;
+const errors = NOTE_FIELDS.filter((field) => invalid.includes(field)).map((field) => ({
+  id: field,
+  message: MESSAGES[field],
+}));
+const errorFor = (field: NoteField) => (invalid.includes(field) ? MESSAGES[field] : undefined);
+---
+
+<form method="post" action={action} class="flex max-w-2xl flex-col gap-stack">
+  <FormError id="note-errors" title="Check these fields" errors={errors} autofocus={errors.length > 0} />
+  {intent && <input type="hidden" name="intent" value={intent} />}
+  <TextInput name="title" label="Title" value={values?.title} maxlength={NOTE_LIMITS.title} error={errorFor('title')} required />
+  <Textarea name="body" label="Note" value={values?.body} maxlength={NOTE_LIMITS.body} error={errorFor('body')} />
+  <Select name="status" label="Status" options={STATUSES} value={values?.status ?? 'open'} error={errorFor('status')} required />
+  <Checkbox name="pinned" label="Pin to the top of the list" value="yes" checked={values?.pinned ?? false} />
+  <p><SubmitButton>{submitLabel}</SubmitButton></p>
+</form>

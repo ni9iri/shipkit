@@ -95,8 +95,9 @@ function staticPageHeaders(): Record<string, string> {
 }
 
 describe('the inquiry route', () => {
-  it('is the only route that runs on the Worker; every page stays prerendered', () => {
-    expect(onDemandRoutes()).toEqual(['api/inquiry.astro']);
+  it('is the only public route that runs on the Worker; every page stays prerendered', () => {
+    // The small admin's screens (`--admin small`) run on the Worker too, behind Cloudflare Access.
+    expect(onDemandRoutes().filter((route) => !route.startsWith('admin/'))).toEqual(['api/inquiry.astro']);
     const contact = readFileSync(fileURLToPath(new URL('dist/contact/index.html', root)), 'utf8');
     const $ = cheerio.load(contact);
     expect($('#inquiry form').attr('action')).toBe('/api/inquiry');

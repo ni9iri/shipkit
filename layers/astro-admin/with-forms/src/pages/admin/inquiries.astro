@@ -1,0 +1,46 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../components/admin/AdminLayout.astro';
+import { adminDatabase } from '../../lib/admin/database.ts';
+import { signedIn } from '../../lib/admin/guard.ts';
+import { listInquiries } from '../../lib/admin/inquiries.ts';
+
+// The inquiry form's submissions, newest first. Each one was also emailed to INQUIRY_TO_EMAIL.
+export const prerender = false;
+
+const identity = signedIn(Astro.locals);
+if (Astro.request.method !== 'GET' && Astro.request.method !== 'HEAD') {
+  return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+}
+const LIMIT = 100;
+const inquiries = await listInquiries(adminDatabase(env), LIMIT);
+const formatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+---
+
+<AdminLayout title="Inquiries" identity={identity} current="/admin/inquiries/">
+  <h1 class="text-4xl font-bold">Inquiries</h1>
+  <p class="text-muted-foreground">The {LIMIT} newest submissions of the contact form. Times are in UTC.</p>
+  {
+    inquiries.length === 0 ? (
+      <p class="text-muted-foreground">No inquiries yet.</p>
+    ) : (
+      <ol class="flex flex-col gap-stack">
+        {inquiries.map((inquiry) => (
+          <li class="flex flex-col gap-2 border-b border-border pb-4">
+            <h2 class="text-lg font-bold">
+              {inquiry.name} <span class="font-normal text-muted-foreground">· {inquiry.topic}</span>
+            </h2>
+            <p class="text-sm text-muted-foreground">
+              <time datetime={inquiry.receivedAt}>{formatter.format(new Date(inquiry.receivedAt))}</time> ·{' '}
+              <a href={`mailto:${inquiry.email}`} class="text-foreground underline underline-offset-4">
+                {inquiry.email}
+              </a>
+              {inquiry.phone && <> · {inquiry.phone}</>} · {inquiry.locale}
+            </p>
+            <p class="whitespace-pre-line">{inquiry.message}</p>
+          </li>
+        ))}
+      </ol>
+    )
+  }
+</AdminLayout>
