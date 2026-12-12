@@ -35,9 +35,9 @@ node bin/design-kit.ts --help
 | --- | --- | --- | --- |
 | `astro-site` | `content-site` | `none` | Template tokens and primitives (`tailwind-theme`) |
 | `astro-site` | `content-site` | `small` | Same, with the admin inside the site on the design kit's form controls |
-| `astro-site` | `content-site` | `large` | The site, plus a separate `nextjs-app` with DaisyUI and a copy of the Brand contract |
-| `nextjs-app` | `content-site` | any | One app: tokens and Tailwind on public pages, DaisyUI on app screens |
-| `nextjs-app` | `app` | any | DaisyUI (`tailwind-theme`); Astryx in its neutral theme once adopted, or with `--allow-trial Astryx` while a trial |
+| `astro-site` | `content-site` | `large` | The site (`tailwind-theme`), plus a separate `nextjs-app` with Astryx (neutral theme) |
+| `nextjs-app` | `content-site` | any | One app: tokens and Tailwind (`tailwind-theme`) on public pages, Astryx (neutral theme) on app screens |
+| `nextjs-app` | `app` | any | Astryx on its neutral theme (no Adapter) |
 | `none` | `server-rendered` | any | Brand contract as plain CSS (`plain-css`), no Catalog entries |
 
 Exit codes: 0 success, 1 a check or validation failure (an invalid Catalog or Brand contract, a refused entry), 2 a usage error (a missing or unknown input, named with its allowed values, or a combination no decision rule covers).

@@ -45,7 +45,7 @@ Answer "which UI tools?" from `dk decide`, not from fresh research. The rules us
    - `tailwind-theme` writes `src/styles/brand.css`. The Project needs Tailwind 4: when it has none (the Astro site Template carries none yet), install `tailwindcss` and `@tailwindcss/vite` and add `tailwindcss()` to `vite.plugins` in `astro.config.ts`. Then start the global stylesheet with `@import "tailwindcss";` and `@import "./brand.css";`.
    - `plain-css` writes `public/brand.css`; link it from every page.
 
-8. **Large admin.** When `decide` lists an `app` surface beside `content-site` (`--admin large`), the admin is a separate Project from the Next.js app Template. Copy `brand.json` into it and run steps 3–7 there with `--template nextjs-app --surface app` and the same `--look`.
+8. **Large admin.** When `decide` lists an `app` surface beside `content-site` (`--admin large`), the admin is a separate Project from the Next.js app Template using Astryx on its neutral theme. Run steps 3–7 there with `--template nextjs-app --surface app` and the same `--look` (no Brand contract needed until an Astryx theme Adapter exists).
 
 ## Redesign
 

@@ -71,7 +71,7 @@ describe('decide usage errors', () => {
     ['an unknown --surface', ['decide', '--template', 'astro-site', '--surface', 'blog', '--look', 'client'], /Unknown --surface "blog"\. Allowed values: content-site, app, server-rendered\./],
     ['a missing --look', ['decide', '--template', 'astro-site', '--surface', 'content-site'], /Missing --look\. Allowed values: client, own-brand, internal\./],
     ['an unknown --admin', [...ASTRO_CLIENT_SITE, '--admin', 'huge'], /Unknown --admin "huge"\. Allowed values: none, small, large\./],
-    ['an --allow-trial that is not a trial entry', [...ASTRO_CLIENT_SITE, '--allow-trial', 'DaisyUI'], /Unknown --allow-trial "DaisyUI"\. Allowed values \(trial entries in the Catalog\): Astryx\./],
+    ['an --allow-trial that is not a trial entry', [...ASTRO_CLIENT_SITE, '--allow-trial', 'DaisyUI'], /Unknown --allow-trial "DaisyUI"\. Allowed values \(trial entries in the Catalog\): none\./],
     ['an unknown option', [...ASTRO_CLIENT_SITE, '--colour', 'red'], /Unknown option '--colour'/],
     ['a malformed --today', [...ASTRO_CLIENT_SITE, '--today', '2026-02-30'], /--today "2026-02-30" is not a YYYY-MM-DD date/],
     ['a repeated --template', [...ASTRO_CLIENT_SITE, '--template', 'nextjs-app'], /--template was given more than once/],

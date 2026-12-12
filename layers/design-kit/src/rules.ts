@@ -49,11 +49,11 @@ const SITE_TOKENS: SurfaceDecision = {
   catalogEntries: ['Stageshow'],
 };
 
-const DAISYUI_APP: SurfaceDecision = {
+const ASTRYX_APP: SurfaceDecision = {
   surface: 'app',
-  stack: 'nextjs-app Template with DaisyUI components',
-  adapter: 'tailwind-theme',
-  catalogEntries: ['DaisyUI'],
+  stack: 'nextjs-app Template with Astryx components (neutral theme)',
+  adapter: null,
+  catalogEntries: ['Astryx'],
 };
 
 const RULES: readonly Rule[] = [
@@ -69,37 +69,25 @@ const RULES: readonly Rule[] = [
   },
   {
     when: { template: 'astro-site', surface: 'content-site', admin: 'large' },
-    surfaces: [SITE_TOKENS, DAISYUI_APP],
-    why: 'A large admin becomes a separate app from the nextjs-app Template beside the Astro site. The Brand contract is copied into the separate app, so both surfaces share the brand while each uses its own stack. The separate app uses DaisyUI: no other component system has a theme Adapter for the copied Brand contract.',
+    surfaces: [SITE_TOKENS, ASTRYX_APP],
+    why: 'A large admin becomes a separate app from the nextjs-app Template beside the Astro site. The Astro site carries the Brand contract tokens; the separate admin app uses Astryx on its neutral theme (no theme Adapter yet), so neither surface compromises the other.',
   },
   {
     when: { template: 'nextjs-app', surface: 'content-site' },
     surfaces: [
       {
         surface: 'app',
-        stack: 'one nextjs-app: Brand contract tokens with Tailwind on public pages, DaisyUI components on app screens',
+        stack: 'one nextjs-app: Brand contract tokens with Tailwind on public pages, Astryx components (neutral theme) on app screens',
         adapter: 'tailwind-theme',
-        catalogEntries: ['DaisyUI'],
-      },
-    ],
-    why: 'A Project already on Next.js stays one app: its public pages use the Brand contract tokens with Tailwind and its app screens use the component system.',
-  },
-  {
-    when: { template: 'nextjs-app', surface: 'app', usable: 'Astryx' },
-    surfaces: [
-      {
-        surface: 'app',
-        stack: 'nextjs-app Template with Astryx components (neutral theme)',
-        adapter: null,
         catalogEntries: ['Astryx'],
       },
     ],
-    why: 'An app or dashboard gets a component system, and Astryx is available to this Project. Astryx has no theme Adapter yet, so it keeps its neutral theme.',
+    why: 'A Project already on Next.js stays one app: its public pages use the Brand contract tokens with Tailwind and its app screens use Astryx on its neutral theme.',
   },
   {
     when: { template: 'nextjs-app', surface: 'app' },
-    surfaces: [DAISYUI_APP],
-    why: "An app or dashboard gets the nextjs-app Template's component system.",
+    surfaces: [ASTRYX_APP],
+    why: "An app or dashboard gets the nextjs-app Template's component system (Astryx on its neutral theme; no theme Adapter yet).",
   },
   {
     when: { template: 'none', surface: 'server-rendered' },
@@ -119,7 +107,8 @@ const COVERED = RULES.filter((rule) => rule.when.usable === undefined)
   .map((rule) => `${rule.when.template} ${rule.when.surface}${rule.when.admin ? ` (admin ${rule.when.admin})` : ''}`)
   .join('; ');
 
-export const GATING_ENTRIES: readonly string[] = RULES.flatMap((rule) => rule.when.usable ?? []);
+// Entries that were once gated behind --allow-trial before adoption, kept accepted for backwards compatibility.
+export const GATING_ENTRIES: readonly string[] = [...new Set(['Astryx', ...RULES.flatMap((rule) => rule.when.usable ?? [])])];
 
 function isUsable(entry: CatalogEntry, allowTrials: readonly string[]): boolean {
   return entry.status === 'adopted' || (entry.status === 'trial' && allowTrials.includes(entry.name));
