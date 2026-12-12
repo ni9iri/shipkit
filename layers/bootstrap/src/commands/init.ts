@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmdirSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { type Command, oneOf, parseOptions, required } from '../cli.ts';
-import { UsageError } from '../errors.ts';
+import { CheckError, UsageError } from '../errors.ts';
 import { checkGh, isRepo, publish, triageLabels } from '../github.ts';
 import { copyInto, openProject, type Project } from '../project.ts';
 import { run } from '../run.ts';
@@ -95,6 +95,22 @@ function stamp(dir: string, template: Template, build: (project: Project) => voi
   }
 }
 
+/** The UI ADR records HEAD, so the copied files must be HEAD's: refuse uncommitted edits to them. */
+function checkCommitted(root: string, files: readonly string[]): void {
+  const changed = run('git', ['status', '--porcelain', '-z', '--untracked-files=no', '--', '.'], { cwd: join(SHIPKIT_DIR, root) })
+    .split('\0')
+    .filter((entry) => entry.length > 3)
+    .map((entry) => entry.slice(3));
+  const prefix = root === '.' ? '' : `${root.replace(/\/$/, '')}/`;
+  const ours = new Set(files.map((file) => `${prefix}${file}`));
+  const dirty = changed.filter((path) => ours.has(path));
+  if (dirty.length > 0) {
+    throw new CheckError(
+      `The Template has uncommitted changes, so the UI ADR would record a commit that does not hold them: ${dirty.join(', ')}. Commit them, or set SHIPKIT_COMMIT to the commit they belong to. Nothing was written.`,
+    );
+  }
+}
+
 function gitInit(dir: string, message: string): void {
   run('git', ['init', '--quiet', '--initial-branch', 'main'], { cwd: dir });
   run('git', ['add', '--all'], { cwd: dir });
@@ -147,21 +163,21 @@ git rev-parse HEAD in this checkout (${SHIPKIT_DIR}).`,
 
     const commit = shipkitCommit();
     const files = templateFiles(template);
+    if (!process.env.SHIPKIT_COMMIT) checkCommitted(template.root, files);
     const labels = repo === undefined ? [] : triageLabels(openProject(join(SHIPKIT_DIR, template.root), template.name));
     if (repo !== undefined) checkGh();
 
+    const commitProject = values['git-init'] || repo !== undefined;
     let designKitOutput = '';
     stamp(dir, template, (project) => {
       copyInto(join(SHIPKIT_DIR, template.root), files, project.dir);
       template.seed(project, seed);
       designKitOutput = applyDesignKit(project, template, look, commit);
+      // Inside staging, so a failed commit (no git identity, say) leaves --dir as it was.
+      if (commitProject) gitInit(project.dir, `chore: start ${seed.name} from ShipKit ${template.name} at ${commit.slice(0, 7)}`);
     });
     console.log(`Stamped ${template.name} at ShipKit ${commit.slice(0, 7)} into ${dir}\n${designKitOutput.trimEnd()}`);
-
-    if (values['git-init'] || repo !== undefined) {
-      gitInit(dir, `chore: start ${seed.name} from ShipKit ${template.name} at ${commit.slice(0, 7)}`);
-      console.log('Committed the Project on main.');
-    }
+    if (commitProject) console.log('Committed the Project on main.');
     if (repo !== undefined) {
       publish(dir, repo, labels);
       console.log(`Created ${repo} (private), pushed main and seeded ${labels.map((label) => label.name).join(', ')}.`);

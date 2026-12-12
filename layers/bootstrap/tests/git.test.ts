@@ -30,6 +30,21 @@ describe('--git-init', () => {
     expect(git(dir, 'ls-files')).toMatch(/docs\/adr\/0002-ui-stack.md/);
   });
 
+  it('leaves --dir untouched when the commit fails for want of a git identity', () => {
+    const { dir, result } = init(['--git-init'], {
+      GIT_AUTHOR_NAME: '',
+      GIT_AUTHOR_EMAIL: '',
+      GIT_COMMITTER_NAME: '',
+      GIT_COMMITTER_EMAIL: '',
+      EMAIL: '',
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'user.useConfigOnly',
+      GIT_CONFIG_VALUE_0: 'true',
+    });
+    expect(result.code).toBe(1);
+    expect(existsSync(dir)).toBe(false);
+  });
+
   it('makes no repository without the flag', () => {
     const { dir, result } = init([]);
     expect(result.code).toBe(0);

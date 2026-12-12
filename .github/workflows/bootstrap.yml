@@ -25,6 +25,8 @@ on:
       - .gitignore
       - .github/workflows/nextjs-app-ci.yml
       - .github/workflows/bootstrap.yml
+      # Any new root file must be sorted into the nextjs-app include or exclude list.
+      - '*'
   push:
     branches: [main]
     paths:
@@ -49,6 +51,8 @@ on:
       - .gitignore
       - .github/workflows/nextjs-app-ci.yml
       - .github/workflows/bootstrap.yml
+      # Any new root file must be sorted into the nextjs-app include or exclude list.
+      - '*'
 
 permissions:
   contents: read

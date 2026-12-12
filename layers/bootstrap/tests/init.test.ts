@@ -81,17 +81,17 @@ describe('astro-site', () => {
   });
 
   it('seeds the Brand contract, the parameter file and the package name', () => {
-    const { dir } = stamp('astro-site', ['--domain', 'caphesua.vn']);
+    const { dir } = stamp('astro-site', ['--domain', 'example.vn']);
     expect(JSON.parse(read(dir, 'brand.json')).name).toBe('Cà Phê Sữa');
     expect(read(dir, 'brand.json')).toBe(
       read(SHIPKIT, 'layers/design-kit/brand.example.json').replace('"Example Studio"', '"Cà Phê Sữa"'),
     );
     const config = read(dir, 'src/site.config.ts');
     expect(config).toMatch(/worker: 'ca-phe-sua'/);
-    expect(config).toMatch(/domain: 'caphesua.vn'/);
+    expect(config).toMatch(/domain: 'example.vn'/);
     const wrangler = read(dir, 'wrangler.jsonc');
     expect(wrangler).toMatch(/"name": "ca-phe-sua-preview"/);
-    expect(wrangler).toMatch(/"pattern": "www.caphesua.vn"/);
+    expect(wrangler).toMatch(/"pattern": "www.example.vn"/);
     expect(JSON.parse(read(dir, 'package.json')).name).toBe('ca-phe-sua');
     const lock = JSON.parse(read(dir, 'package-lock.json'));
     expect([lock.name, lock.packages[''].name]).toEqual(['ca-phe-sua', 'ca-phe-sua']);
